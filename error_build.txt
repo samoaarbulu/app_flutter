@@ -1,0 +1,771 @@
+﻿Launching lib\main.dart on sdk gphone64 x86 64 in debug mode...
+Running Gradle task 'assembleDebug'...                          
+flutter : Warning: Flutter support for your project's Gradle version (9.3.1) will soon be dropped. 
+Please upgrade your Gradle version to a version of at least 9.5.0 soon.
+En línea: 1 Carácter: 1
++ flutter run --debug 2>&1 | Out-File -FilePath error_build.txt -Encodi ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Warning: Flutte...ast 9.5.0 soon.:String) [], RemoteExce 
+   ption
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Alternatively, use the flag "--android-skip-build-dependency-validation" to bypass this check.
+
+Potential fix: Your project's gradle version is typically defined in the gradle wrapper file. By 
+default, this can be found at 
+D:\proyectos\creds\app_flutter\android/gradle/wrapper/gradle-wrapper.properties. 
+For more information, see https://docs.gradle.org/current/userguide/gradle_wrapper.html.
+
+Warning: Flutter support for your project's Android Gradle Plugin version (Android Gradle Plugin 
+version 9.1.1) will soon be dropped. Please upgrade your Android Gradle Plugin version to a version 
+of at least Android Gradle Plugin version 9.3.1 soon.
+Alternatively, use the flag "--android-skip-build-dependency-validation" to bypass this check.
+
+Potential fix: Your project's AGP version is typically defined in the plugins block of the 
+`settings.gradle` file (D:\proyectos\creds\app_flutter\android/settings.gradle), by a plugin with the 
+id of com.android.application. 
+If you don't see a plugins block, your project was likely created with an older template version. In 
+this case it is most likely defined in the top-level build.gradle file 
+(D:\proyectos\creds\app_flutter\android/build.gradle) by the following line in the dependencies block 
+of the buildscript: "classpath 'com.android.tools.build:gradle:<version>'".
+
+Warning: Flutter support for your project's Kotlin version (2.4.10) will soon be dropped. Please 
+upgrade your Kotlin version to a version of at least 2.4.20 soon.
+Alternatively, use the flag "--android-skip-build-dependency-validation" to bypass this check.
+
+Potential fix: Your project's KGP version is typically defined in the plugins block of the 
+`settings.gradle` file (D:\proyectos\creds\app_flutter\android/settings.gradle), by a plugin with the 
+id of org.jetbrains.kotlin.android. 
+If you don't see a plugins block, your project was likely created with an older template version, in 
+which case it is most likely defined in the top-level build.gradle file 
+(D:\proyectos\creds\app_flutter\android/build.gradle) by the ext.kotlin_version property.
+
+WARNING: Your app uses the following plugins that apply Kotlin Gradle Plugin (KGP): flutter_contacts, 
+share_plus
+Future versions of Flutter will fail to build if your app uses plugins that apply KGP.
+
+Please check the changelogs of these plugins and upgrade to a version that supports Built-in Kotlin.
+If no such version exists, report the issue to the plugin. If necessary, here is a guide on filing
+an issue against a plugin: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotli
+n/for-app-developers#report-incompatible-kotlin-gradle-plugin-usage-to-plugin-authors
+
+If you are a plugin author, please migrate your plugin to Built-in Kotlin using this guide: 
+https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-plugin-authors
+Running Gradle task 'assembleDebug'...                             58,2s
+ÔêÜ Built build\app\outputs\flutter-apk\app-debug.apk
+Installing build\app\outputs\flutter-apk\app-debug.apk...        2.730ms
+I/flutter ( 5063): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+D/FlutterGeolocator( 5063): Attaching Geolocator to activity
+D/FlutterRenderer( 5063): Width is zero. 0,0
+D/ProfileInstaller( 5063): Installing profile for com.getcreds.app
+D/FlutterGeolocator( 5063): Creating service.
+D/FlutterGeolocator( 5063): Binding to location service.
+I/Choreographer( 5063): Skipped 99 frames!  The application may be doing too much work on its main thread.
+D/WindowOnBackDispatcher( 5063): setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@189b913
+I/WindowExtensionsImpl( 5063): Initializing Window Extensions, vendor API level=10, activity embedding enabled=true
+W/UiContextUtils( 5063): Requested context is a non-UI Context. Creating a UI-Context with display: 0. Context: Context=android.app.Application@b813c3d, of which baseContext=android.app.ContextImpl@cebd257
+D/VRI[MainActivity]( 5063): WindowInsets changed: 1080x2340 statusBars:[0,136,0,0] navigationBars:[0,0,0,66] mandatorySystemGestures:[0,169,0,88] 
+D/FlutterRenderer( 5063): Width is zero. 0,0
+I/Surface ( 5063): Creating surface for consumer unnamed-5063-0 with slotExpansion=1 for 64 slots
+I/Surface ( 5063): Creating surface for consumer VRI[MainActivity]#0(BLAST Consumer)0 with slotExpansion=1 for 64 slots
+D/FlutterJNI( 5063): Sending viewport metrics to the engine.
+I/Surface ( 5063): Creating surface for consumer unnamed-5063-1 with slotExpansion=1 for 64 slots
+I/Surface ( 5063): Creating surface for consumer fbe4429 SurfaceView[com.getcreds.app/com.getcreds.app.MainActivity]#1(BLAST Consumer)1 with slotExpansion=1 for 64 slots
+I/om.getcreds.app( 5063): Compiler allocated 5250KB to compile void android.view.ViewRootImpl.performTraversals(long)
+D/FlutterGeolocator( 5063): Geolocator foreground service connected
+D/FlutterGeolocator( 5063): Initializing Geolocator services
+D/FlutterGeolocator( 5063): Flutter engine connected. Connected engine count 1
+I/Choreographer( 5063): Skipped 46 frames!  The application may be doing too much work on its main thread.
+I/HWUI    ( 5063): Davey! duration=863ms; Flags=1, FrameTimelineVsyncId=20747, IntendedVsync=3832934117844, Vsync=3833700784480, InputEventId=0, HandleInputStart=3833717895500, AnimationStart=3833718050800, PerformTraversalsStart=3833718485700, DrawStart=3833725050800, FrameDeadline=3832950784510, FrameStartTime=3833710981600, FrameInterval=16666666, WorkloadTarget=16666666, AnimationTime=3833700784480, SyncQueued=3833729316400, SyncStart=3833732011900, IssueDrawCommandsStart=3833732647400, SwapBuffers=3833762397200, FrameCompleted=3833799948200, DequeueBufferDuration=32576600, QueueBufferDuration=2598700, GpuCompleted=3833785097400, SwapBuffersCompleted=3833799948200, DisplayPresentTime=0, CommandSubmissionCompleted=3833762397200, 
+D/WindowLayoutComponentImpl( 5063): Register WindowLayoutInfoListener on Context=com.getcreds.app.MainActivity@a9d74dc, of which baseContext=android.app.ContextImpl@d31cb0d
+Syncing files to device sdk gphone64 x86 64...                  
+I/flutter ( 5063): Ô£à Firebase inicializado con ├®xito (getcreds-dev)
+D/FlutterJNI( 5063): Sending viewport metrics to the engine.
+Syncing files to device sdk gphone64 x86 64...                     350ms
+
+Flutter run key commands.
+r Hot reload. 
+R Hot restart.
+h List all available interactive commands.
+d Detach (terminate "flutter run" but leave application running).
+c Clear the screen
+q Quit (terminate the application on the device).
+
+A Dart VM Service on sdk gphone64 x86 64 is available at: http://127.0.0.1:59859/p1Vv518A-Fg=/
+The Flutter DevTools debugger and profiler on sdk gphone64 x86 64 is available at: http://127.0.0.1:59859/p1Vv518A-Fg=/devtools/?uri=ws://127.0.0.1:59859/p1Vv518A-Fg=/ws
+I/ExoPlayerImpl( 5063): Init 1af4410 [AndroidXMedia3/1.9.2] [emu64xa, sdk_gphone64_x86_64, Google, 37]
+I/Surface ( 5063): Creating surface for consumer unnamed-5063-2 with slotExpansion=1 for 64 slots
+I/Surface ( 5063): Creating surface for consumer ImageReader-1x1f22m7-5063-0 with slotExpansion=1 for 64 slots
+D/AudioSystem( 5063): onNewServiceWithAdapter: media.audio_flinger service obtained 0x7868e40a65e0
+I/om.getcreds.app( 5063): NativeAlloc concurrent mark compact GC freed 2904KB AllocSpace bytes, 6(184KB) LOS objects, 49% free, 3245KB/6490KB, paused 3.771ms,5.722ms total 446.427ms
+D/AudioSystem( 5063): getService: IAudioFlingerService retrieved: 0x7869340a0bb0  IAudioFlinger cached: 0x7868e40a65e0
+D/InsetsController( 5063): hide(ime())
+I/ImeTracker( 5063): com.getcreds.app:f32db472: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+D/AudioSystem( 5063): onNewService: media.audio_policy service obtained 0x786934077670
+D/AudioSystem( 5063): getService: IAudioPolicyService retrieved: 0x786934077670  cached: 0x786934077670
+I/ExoPlayerImpl( 5063): Init 965be6e [AndroidXMedia3/1.9.2] [emu64xa, sdk_gphone64_x86_64, Google, 37]
+I/Surface ( 5063): Creating surface for consumer unnamed-5063-3 with slotExpansion=1 for 64 slots
+I/Surface ( 5063): Creating surface for consumer ImageReader-1x1f22m7-5063-1 with slotExpansion=1 for 64 slots
+I/DMCodecAdapterFactory( 5063): Creating an asynchronous MediaCodec adapter for track type video
+I/DMCodecAdapterFactory( 5063): Creating an asynchronous MediaCodec adapter for track type video
+I/MediaCodec( 5063): Retry enabled for HDCP failure
+I/MediaCodec( 5063): Retry enabled for HDCP failure
+I/om.getcreds.app( 5063): Background young concurrent mark compact GC freed 1179KB AllocSpace bytes, 6(248KB) LOS objects, 3% free, 6288KB/6490KB, paused 1.314ms,6.319ms total 196.093ms
+I/ApexCodecsLazy( 5063): ApexCodecs loaded
+I/Codec2Client( 5063): Available Codec2 services: "default" "software" "__ApexCodecs__"
+W/om.getcreds.app( 5063): Failed to query component store for system resources: 6
+W/om.getcreds.app( 5063): Failed to query component store for system resources: 6
+D/CCodec  ( 5063): allocate(c2.goldfish.h264.decoder)
+D/CCodec  ( 5063): allocate(c2.goldfish.h264.decoder)
+I/CCodec  ( 5063): setting up 'default' as default (vendor) store
+I/CCodec  ( 5063): setting up 'default' as default (vendor) store
+I/CCodec  ( 5063): Created component [c2.goldfish.h264.decoder] for [c2.goldfish.h264.decoder]
+W/om.getcreds.app( 5063): AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+I/CCodec  ( 5063): Created component [c2.goldfish.h264.decoder] for [c2.goldfish.h264.decoder]
+D/CCodecConfig( 5063): read media type: video/avc
+D/CCodecConfig( 5063): read media type: video/avc
+D/ReflectedParamUpdater( 5063): ignored struct field coded.color-format.locations
+D/ReflectedParamUpdater( 5063): ignored struct field coded.color-format.locations
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: algo.buffers.max-count.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: algo.buffers.max-count.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: output.subscribed-indices.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: input.buffers.allocator-ids.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: output.subscribed-indices.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: output.buffers.allocator-ids.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: input.buffers.allocator-ids.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: algo.buffers.allocator-ids.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: output.buffers.allocator-ids.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: output.buffers.pool-ids.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: algo.buffers.allocator-ids.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: output.buffers.pool-ids.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: algo.buffers.pool-ids.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: algo.buffers.pool-ids.values
+D/CCodecConfig( 5063): ignoring local param raw.size (0xd2001800) as it is already supported
+D/CCodecConfig( 5063): ignoring local param raw.size (0xd2001800) as it is already supported
+D/CCodecConfig( 5063): ignoring local param default.color (0x5200180b) as it is already supported
+D/ReflectedParamUpdater( 5063): ignored struct field raw.hdr-static-info.mastering
+D/CCodecConfig( 5063): ignoring local param default.color (0x5200180b) as it is already supported
+D/ReflectedParamUpdater( 5063): ignored struct field raw.hdr-static-info.mastering
+I/CCodecConfig( 5063): query failed after returning 14 values (BAD_INDEX)
+I/CCodecConfig( 5063): query failed after returning 14 values (BAD_INDEX)
+D/CCodecConfig( 5063): c2 config diff is Dict {
+D/CCodecConfig( 5063):   c2::u32 coded.pl.level = 20496
+D/CCodecConfig( 5063):   c2::u32 coded.pl.profile = 20481
+D/CCodecConfig( 5063):   c2::u32 coded.vui.color.matrix = 0
+D/CCodecConfig( 5063):   c2::u32 coded.vui.color.primaries = 0
+D/CCodecConfig( 5063):   c2::u32 coded.vui.color.range = 2
+D/CCodecConfig( 5063):   c2::u32 coded.vui.color.transfer = 0
+D/CCodecConfig( 5063):   c2::u32 default.color.matrix = 0
+D/CCodecConfig( 5063):   c2::u32 default.color.primaries = 0
+D/CCodecConfig( 5063):   c2::u32 default.color.range = 0
+D/CCodecConfig( 5063):   c2::u32 default.color.transfer = 0
+D/CCodecConfig( 5063):   c2::u32 input.buffers.max-size.value = 6291456
+D/CCodecConfig( 5063):   c2::u32 input.delay.value = 0
+D/CCodecConfig( 5063):   Buffer input.hdr10-plus-info.value = {
+D/CCodecConfig( 5063):   }
+D/CCodecConfig( 5063):   string input.media-type.value = "video/avc"
+D/CCodecConfig( 5063):   c2::u32 output.delay.value = 8
+D/CCodecConfig( 5063):   Buffer output.hdr10-plus-info.value = {
+D/CCodecConfig( 5063):   }
+D/CCodecConfig( 5063):   string output.media-type.value = "video/raw"
+D/CCodecConfig( 5063):   c2::u32 raw.color.matrix = 0
+D/CCodecConfig( 5063):   c2::u32 raw.color.primaries = 0
+D/CCodecConfig( 5063):   c2::u32 raw.color.range = 2
+D/CCodecConfig( 5063):   c2::u32 raw.color.transfer = 0
+D/CCodecConfig( 5063):   c2::u32 raw.max-size.height = 240
+D/CCodecConfig( 5063):   c2::u32 raw.max-size.width = 320
+D/CCodecConfig( 5063):   c2::u32 raw.pixel-format.value = 35
+D/CCodecConfig( 5063):   c2::i32 raw.rotation.flip = 0
+D/CCodecConfig( 5063):   c2::i32 raw.rotation.value = 0
+D/CCodecConfig( 5063):   c2::u32 raw.sar.height = 1
+D/CCodecConfig( 5063):   c2:
+D/CCodecConfig( 5063): c2 config diff is Dict {
+D/CCodecConfig( 5063):   c2::u32 coded.pl.level = 20496
+D/CCodecConfig( 5063):   c2::u32 coded.pl.profile = 20481
+D/CCodecConfig( 5063):   c2::u32 coded.vui.color.matrix = 0
+D/CCodecConfig( 5063):   c2::u32 coded.vui.color.primaries = 0
+D/CCodecConfig( 5063):   c2::u32 coded.vui.color.range = 2
+D/CCodecConfig( 5063):   c2::u32 coded.vui.color.transfer = 0
+D/CCodecConfig( 5063):   c2::u32 default.color.matrix = 0
+D/CCodecConfig( 5063):   c2::u32 default.color.primaries = 0
+D/CCodecConfig( 5063):   c2::u32 default.color.range = 0
+D/CCodecConfig( 5063):   c2::u32 default.color.transfer = 0
+D/CCodecConfig( 5063):   c2::u32 input.buffers.max-size.value = 6291456
+D/CCodecConfig( 5063):   c2::u32 input.delay.value = 0
+D/CCodecConfig( 5063):   Buffer input.hdr10-plus-info.value = {
+D/CCodecConfig( 5063):   }
+D/CCodecConfig( 5063):   string input.media-type.value = "video/avc"
+D/CCodecConfig( 5063):   c2::u32 output.delay.value = 8
+D/CCodecConfig( 5063):   Buffer output.hdr10-plus-info.value = {
+D/CCodecConfig( 5063):   }
+D/CCodecConfig( 5063):   string output.media-type.value = "video/raw"
+D/CCodecConfig( 5063):   c2::u32 raw.color.matrix = 0
+D/CCodecConfig( 5063):   c2::u32 raw.color.primaries = 0
+D/CCodecConfig( 5063):   c2::u32 raw.color.range = 2
+D/CCodecConfig( 5063):   c2::u32 raw.color.transfer = 0
+D/CCodecConfig( 5063):   c2::u32 raw.max-size.height = 240
+D/CCodecConfig( 5063):   c2::u32 raw.max-size.width = 320
+D/CCodecConfig( 5063):   c2::u32 raw.pixel-format.value = 35
+D/CCodecConfig( 5063):   c2::i32 raw.rotation.flip = 0
+D/CCodecConfig( 5063):   c2::i32 raw.rotation.value = 0
+D/CCodecConfig( 5063):   c2::u32 raw.sar.height = 1
+D/CCodecConfig( 5063):   c2:
+W/ColorUtils( 5063): expected specified color aspects (2:0:0:0)
+W/ColorUtils( 5063): expected specified color aspects (2:0:0:0)
+I/MediaCodec( 5063): MediaCodec will operate in async mode
+I/MediaCodec( 5063): MediaCodec will operate in async mode
+I/Surface ( 5063): Creating surface for consumer ImageReader-1x1f22m7-5063-1 with slotExpansion=1 for 64 slots
+I/Surface ( 5063): Creating surface for consumer ImageReader-1x1f22m7-5063-0 with slotExpansion=1 for 64 slots
+I/MediaCodec( 5063): media_quality service unavailable, skipping updatePictureProfile
+I/MediaCodec( 5063): media_quality service unavailable, skipping updatePictureProfile
+D/SurfaceUtils( 5063): connecting to surface 0x78678406aff0, reason connectToSurface
+D/SurfaceUtils( 5063): connecting to surface 0x786784050710, reason connectToSurface
+I/MediaCodec( 5063): [c2.goldfish.h264.decoder] setting surface generation to 5184513
+I/MediaCodec( 5063): [c2.goldfish.h264.decoder] setting surface generation to 5184513
+D/SurfaceUtils( 5063): disconnecting from surface 0x786784050710, reason connectToSurface(reconnect)
+D/SurfaceUtils( 5063): connecting to surface 0x786784050700, reason connectToSurface(reconnect-with-listener)
+D/SurfaceUtils( 5063): disconnecting from surface 0x78678406aff0, reason connectToSurface(reconnect)
+D/SurfaceUtils( 5063): connecting to surface 0x78678406afe0, reason connectToSurface(reconnect-with-listener)
+D/CCodec  ( 5063): [c2.goldfish.h264.decoder] buffers are bound to CCodec for this session
+D/CCodec  ( 5063): [c2.goldfish.h264.decoder] buffers are bound to CCodec for this session
+D/CCodecConfig( 5063): no c2 equivalents for log-session-id
+D/CCodecConfig( 5063): no c2 equivalents for log-session-id
+D/CCodecConfig( 5063): no c2 equivalents for importance
+D/CCodecConfig( 5063): no c2 equivalents for color-standard
+D/CCodecConfig( 5063): no c2 equivalents for csd-1
+D/CCodecConfig( 5063): no c2 equivalents for native-window
+D/CCodecConfig( 5063): no c2 equivalents for native-window-generation
+D/CCodecConfig( 5063): no c2 equivalents for flags
+D/CCodecConfig( 5063): no c2 equivalents for importance
+D/CCodecConfig( 5063): no c2 equivalents for color-standard
+D/CCodecConfig( 5063): no c2 equivalents for csd-1
+D/CCodecConfig( 5063): no c2 equivalents for native-window
+D/CCodecConfig( 5063): no c2 equivalents for native-window-generation
+D/CCodecConfig( 5063): no c2 equivalents for flags
+D/CCodecConfig( 5063): config failed => CORRUPTED
+D/CCodecConfig( 5063): c2 config diff is   c2::u32 default.color.matrix = 1
+D/CCodecConfig( 5063):   c2::u32 default.color.primaries = 1
+D/CCodecConfig( 5063):   c2::u32 default.color.range = 2
+D/CCodecConfig( 5063):   c2::u32 default.color.transfer = 2
+D/CCodecConfig( 5063):   c2::u32 raw.max-size.height = 1280
+D/CCodecConfig( 5063):   c2::u32 raw.max-size.width = 720
+D/CCodecConfig( 5063):   c2::u32 raw.size.height = 1280
+D/CCodecConfig( 5063):   c2::u32 raw.size.width = 720
+D/CCodec  ( 5063): client requested max input size 116251, which is smaller than what component recommended (6291456); overriding with component recommendation.
+W/CCodec  ( 5063): This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+D/CCodec  ( 5063): encoding statistics level = 0
+D/CCodecConfig( 5063): config failed => CORRUPTED
+D/CCodec  ( 5063): setup formats input: AMessage(what = 0x00000000) = {
+D/CCodec  ( 5063):   int32_t height = 1280
+D/CCodec  ( 5063):   int32_t level = 65536
+D/CCodec  ( 5063):   int32_t max-input-size = 6291456
+D/CCodec  ( 5063):   string mime = "video/avc"
+D/CCodec  ( 5063):   int32_t profile = 65536
+D/CCodec  ( 5063):   int32_t width = 720
+D/CCodec  ( 5063):   Rect crop(0, 0, 719, 1279)
+D/CCodec  ( 5063): }
+D/CCodec  ( 5063): setup formats output: AMessage(what = 0x00000000) = {
+D/CCodec  ( 5063):   int32_t android._color-format = 2135033992
+D/CCodec  ( 5063):   int32_t android._video-scaling = 1
+D/CCodec  ( 5063):   int32_t rotation-degrees = 0
+D/CCodec  ( 5063):   int32_t color-standard = 1
+D/CCodec  ( 5063):   int32_t color-range = 2
+D/CCodec  ( 5063):   int32_t color-transfer = 3
+D/CCodec  ( 5063):   int32_t sar-height = 1
+D/CCodec  ( 5063):   int32_t sar-width = 1
+D/CCodec  ( 5063):   Rect crop(0, 0, 719, 1279)
+D/CCodec  ( 5063):   int32_t width = 720
+D/CCodec  ( 5063):   Buffer hdr10-plus-info = {
+D/CCodec  ( 5063):   }
+D/CCodec  ( 5063):   int32_t height = 1280
+D/CCodec  ( 5063):   int32_t max-height = 1280
+D/CCodec  ( 5063):   int32_t max-width = 720
+D/CCodec  ( 5063):   string mime = "video/raw"
+D/CCodec  ( 5063):   int32_t android._dataspace = 260
+D/CCodec  ( 5063):   int32_t color-format = 2130708361
+D/CCodec  ( 5063): }
+I/CCodecConfig( 5063): query failed after returning 14 values (BAD_INDEX)
+D/CCodecConfig( 5063): c2 config diff is   c2::u32 raw.color.matrix = 1
+D/CCodecConfig( 5063):   c2::u32 raw.color.primaries = 1
+D/CCodecConfig( 5063):   c2::u32 raw.color.transfer = 2
+E/om.getcreds.app( 5063): Failed to query component interface for required system resources: 6
+D/CCodecConfig( 5063): c2 config diff is   c2::u32 default.color.matrix = 1
+D/CCodecConfig( 5063):   c2::u32 default.color.primaries = 1
+D/CCodecConfig( 5063):   c2::u32 default.color.range = 2
+D/CCodecConfig( 5063):   c2::u32 default.color.transfer = 2
+D/CCodecConfig( 5063):   c2::u32 raw.max-size.height = 1280
+D/CCodecConfig( 5063):   c2::u32 raw.max-size.width = 720
+D/CCodecConfig( 5063):   c2::u32 raw.size.height = 1280
+D/CCodecConfig( 5063):   c2::u32 raw.size.width = 720
+D/CCodec  ( 5063): client requested max input size 116251, which is smaller than what component recommended (6291456); overriding with component recommendation.
+W/CCodec  ( 5063): This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+D/CCodec  ( 5063): encoding statistics level = 0
+D/CCodec  ( 5063): setup formats input: AMessage(what = 0x00000000) = {
+D/CCodec  ( 5063):   int32_t height = 1280
+D/CCodec  ( 5063):   int32_t level = 65536
+D/CCodec  ( 5063):   int32_t max-input-size = 6291456
+D/CCodec  ( 5063):   string mime = "video/avc"
+D/CCodec  ( 5063):   int32_t profile = 65536
+D/CCodec  ( 5063):   int32_t width = 720
+D/CCodec  ( 5063):   Rect crop(0, 0, 719, 1279)
+D/CCodec  ( 5063): }
+D/CCodec  ( 5063): setup formats output: AMessage(what = 0x00000000) = {
+D/CCodec  ( 5063):   int32_t android._color-format = 2135033992
+D/CCodec  ( 5063):   int32_t android._video-scaling = 1
+D/CCodec  ( 5063):   int32_t rotation-degrees = 0
+D/CCodec  ( 5063):   int32_t color-standard = 1
+D/CCodec  ( 5063):   int32_t color-range = 2
+D/CCodec  ( 5063):   int32_t color-transfer = 3
+D/CCodec  ( 5063):   int32_t sar-height = 1
+D/CCodec  ( 5063):   int32_t sar-width = 1
+D/CCodec  ( 5063):   Rect crop(0, 0, 719, 1279)
+D/CCodec  ( 5063):   int32_t width = 720
+D/CCodec  ( 5063):   Buffer hdr10-plus-info = {
+D/CCodec  ( 5063):   }
+D/CCodec  ( 5063):   int32_t height = 1280
+D/CCodec  ( 5063):   int32_t max-height = 1280
+D/CCodec  ( 5063):   int32_t max-width = 720
+D/CCodec  ( 5063):   string mime = "video/raw"
+D/CCodec  ( 5063):   int32_t android._dataspace = 260
+D/CCodec  ( 5063):   int32_t color-format = 2130708361
+D/CCodec  ( 5063): }
+D/MediaCodec( 5063): keep callback message for reclaim
+I/CCodecConfig( 5063): query failed after returning 14 values (BAD_INDEX)
+D/CCodecConfig( 5063): c2 config diff is   c2::u32 raw.color.matrix = 1
+D/CCodecConfig( 5063):   c2::u32 raw.color.primaries = 1
+D/CCodecConfig( 5063):   c2::u32 raw.color.transfer = 2
+E/om.getcreds.app( 5063): Failed to query component interface for required system resources: 6
+D/MediaCodec( 5063): keep callback message for reclaim
+D/C2Store ( 5063): Using DMABUF Heaps
+D/CCodecBufferChannel( 5063): [c2.goldfish.h264.decoder#958] Created input block pool with allocatorID 16 => poolID 17 - OK (0)
+D/CCodecBufferChannel( 5063): [c2.goldfish.h264.decoder#892] Created input block pool with allocatorID 16 => poolID 18 - OK (0)
+D/CCodecBufferChannel( 5063): [c2.goldfish.h264.decoder#958] Query output surface allocator returned 0 params => BAD_INDEX (6)
+D/Codec2Client( 5063): GraphicBufferAllocator created
+D/CCodecBufferChannel( 5063): [c2.goldfish.h264.decoder#892] Query output surface allocator returned 0 params => BAD_INDEX (6)
+D/Codec2Client( 5063): GraphicBufferAllocator created
+I/CCodecBufferChannel( 5063): [c2.goldfish.h264.decoder#958] Created output block pool with allocatorID 18 => poolID 18 - OK
+D/CCodecBufferChannel( 5063): [c2.goldfish.h264.decoder#958] Configured output block pool ids 18 => OK
+I/CCodecBufferChannel( 5063): [c2.goldfish.h264.decoder#892] Created output block pool with allocatorID 18 => poolID 17 - OK
+D/CCodecBufferChannel( 5063): [c2.goldfish.h264.decoder#892] Configured output block pool ids 17 => OK
+D/Codec2Client( 5063): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+D/LegacyGraphicsTracker( 5063): new surface in configuration: maxDequeueRequested(0), maxDequeueCommitted(3)
+D/LegacyGraphicsTracker( 5063): new surface configured with id:21745419419651 gen:5184513 maxDequeue:3
+D/LegacyGraphicsTracker( 5063): maxDequeueCount committed to IGBP: 12
+D/LegacyGraphicsTracker( 5063): Cache size 0 -> 0: maybe_cleared(0), dequeued(0)
+D/LegacyGraphicsTracker( 5063): maxDqueueCount change 3 -> 12: pending: 0
+D/Codec2Client( 5063): setOutputSurface -- generation=5184513 consumer usage=0x900
+D/Codec2Client( 5063): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+D/LegacyGraphicsTracker( 5063): new surface in configuration: maxDequeueRequested(0), maxDequeueCommitted(3)
+D/LegacyGraphicsTracker( 5063): new surface configured with id:21745419419650 gen:5184513 maxDequeue:3
+D/LegacyGraphicsTracker( 5063): maxDequeueCount committed to IGBP: 12
+D/LegacyGraphicsTracker( 5063): Cache size 0 -> 0: maybe_cleared(0), dequeued(0)
+D/LegacyGraphicsTracker( 5063): maxDqueueCount change 3 -> 12: pending: 0
+D/Codec2Client( 5063): setOutputSurface -- generation=5184513 consumer usage=0x900
+W/om.getcreds.app( 5063): AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+I/DMCodecAdapterFactory( 5063): Creating an asynchronous MediaCodec adapter for track type audio
+I/MediaCodec( 5063): Retry enabled for HDCP failure
+W/om.getcreds.app( 5063): AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+I/DMCodecAdapterFactory( 5063): Creating an asynchronous MediaCodec adapter for track type audio
+I/MediaCodec( 5063): Retry enabled for HDCP failure
+W/om.getcreds.app( 5063): Failed to query component store for system resources: 6
+W/om.getcreds.app( 5063): Failed to query component store for system resources: 6
+D/CCodec  ( 5063): allocate(c2.android.aac.decoder)
+I/CCodec  ( 5063): setting up 'default' as default (vendor) store
+I/CCodec  ( 5063): setting up 'default' as default (vendor) store
+D/PipelineWatcher( 5063): onInputBufferReleased: frameIndex not found (1); ignored
+W/om.getcreds.app( 5063): AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+I/CCodec  ( 5063): Created component [c2.android.aac.decoder] for [c2.android.aac.decoder]
+W/om.getcreds.app( 5063): AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+I/CCodec  ( 5063): Created component [c2.android.aac.decoder] for [c2.android.aac.decoder]
+D/CCodecConfig( 5063): read media type: audio/mp4a-latm
+D/CCodecConfig( 5063): read media type: audio/mp4a-latm
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: algo.buffers.max-count.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: output.subscribed-indices.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: input.buffers.allocator-ids.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: output.buffers.allocator-ids.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: algo.buffers.allocator-ids.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: output.buffers.pool-ids.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: algo.buffers.pool-ids.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: algo.buffers.max-count.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: output.subscribed-indices.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: input.buffers.allocator-ids.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: output.buffers.allocator-ids.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: algo.buffers.allocator-ids.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: output.buffers.pool-ids.values
+D/ReflectedParamUpdater( 5063): extent() != 1 for single value type: algo.buffers.pool-ids.values
+I/CCodecConfig( 5063): query failed after returning 21 values (BAD_INDEX)
+D/CCodecConfig( 5063): c2 config diff is Dict {
+D/CCodecConfig( 5063):   c2::u32 coded.aac-packaging.value = 0
+D/CCodecConfig( 5063):   c2::u32 coded.bitrate.value = 64000
+D/CCodecConfig( 5063):   c2::u32 coded.pl.level = 0
+D/CCodecConfig( 5063):   c2::u32 coded.pl.profile = 8192
+D/CCodecConfig( 5063):   c2::i32 coding.drc.album-mode.value = 0
+D/CCodecConfig( 5063):   c2::float coding.drc.attenuation-factor.value = 1
+D/CCodecConfig( 5063):   c2::float coding.drc.boost-factor.value = 1
+D/CCodecConfig( 5063):   c2::i32 coding.drc.compression-mode.value = 3
+D/CCodecConfig( 5063):   c2::i32 coding.drc.effect-type.value = 3
+D/CCodecConfig( 5063):   c2::float coding.drc.encoded-level.value = 0.25
+D/CCodecConfig( 5063):   c2::float coding.drc.reference-level.value = -16
+D/CCodecConfig( 5063):   c2::u32 input.buffers.max-size.value = 8192
+D/CCodecConfig( 5063):   c2::u32 input.delay.value = 0
+D/CCodecConfig( 5063):   string input.media-type.value = "audio/mp4a-latm"
+D/CCodecConfig( 5063):   c2::u32 output.delay.value = 2
+D/CCodecConfig( 5063):   c2::float output.drc.output-loudness.value = 0.25
+D/CCodecConfig( 5063):   c2::u32 output.large-frame.max-size = 0
+D/CCodecConfig( 5063):   c2::u32 output.large-frame.threshold-size = 0
+D/CCodecConfig( 5063):   string output.media-type.value = "audio/raw"
+D/CCodecConfig( 5063):   c2::u32 raw.channel-count.value = 1
+D/CCodecConfig( 5063):   c2::u32 raw.channel-mask.value = 0
+D/CCodecConfig( 5063):   c2::u32 raw.max-channel-count.value = 8
+D/CCodecConfig( 5063):   c2::u32 raw.sample-rate.value = 44100
+D/CCodecConfig( 5063): }
+I/CCodecConfig( 5063): query failed after returning 21 values (BAD_INDEX)
+D/CCodecConfig( 5063): c2 config diff is Dict {
+D/CCodecConfig( 5063):   c2::u32 coded.aac-packaging.value = 0
+D/CCodecConfig( 5063):   c2::u32 coded.bitrate.value = 64000
+D/CCodecConfig( 5063):   c2::u32 coded.pl.level = 0
+D/CCodecConfig( 5063):   c2::u32 coded.pl.profile = 8192
+D/CCodecConfig( 5063):   c2::i32 coding.drc.album-mode.value = 0
+D/CCodecConfig( 5063):   c2::float coding.drc.attenuation-factor.value = 1
+D/CCodecConfig( 5063):   c2::float coding.drc.boost-factor.value = 1
+D/CCodecConfig( 5063):   c2::i32 coding.drc.compression-mode.value = 3
+D/CCodecConfig( 5063):   c2::i32 coding.drc.effect-type.value = 3
+D/CCodecConfig( 5063):   c2::float coding.drc.encoded-level.value = 0.25
+D/CCodecConfig( 5063):   c2::float coding.drc.reference-level.value = -16
+D/CCodecConfig( 5063):   c2::u32 input.buffers.max-size.value = 8192
+D/CCodecConfig( 5063):   c2::u32 input.delay.value = 0
+D/CCodecConfig( 5063):   string input.media-type.value = "audio/mp4a-latm"
+D/CCodecConfig( 5063):   c2::u32 output.delay.value = 2
+D/CCodecConfig( 5063):   c2::float output.drc.output-loudness.value = 0.25
+D/CCodecConfig( 5063):   c2::u32 output.large-frame.max-size = 0
+D/CCodecConfig( 5063):   c2::u32 output.large-frame.threshold-size = 0
+D/CCodecConfig( 5063):   string output.media-type.value = "audio/raw"
+D/CCodecConfig( 5063):   c2::u32 raw.channel-count.value = 1
+D/CCodecConfig( 5063):   c2::u32 raw.channel-mask.value = 0
+D/CCodecConfig( 5063):   c2::u32 raw.max-channel-count.value = 8
+D/CCodecConfig( 5063):   c2::u32 raw.sample-rate.value = 44100
+D/CCodecConfig( 5063): }
+I/MediaCodec( 5063): MediaCodec will operate in async mode
+I/MediaCodec( 5063): MediaCodec will operate in async mode
+I/MediaCodec( 5063): media_quality service unavailable, skipping updatePictureProfile
+I/MediaCodec( 5063): media_quality service unavailable, skipping updatePictureProfile
+D/CCodec  ( 5063): [c2.android.aac.decoder] buffers are bound to CCodec for this session
+D/CCodecConfig( 5063): no c2 equivalents for log-session-id
+D/CCodecConfig( 5063): no c2 equivalents for importance
+D/CCodecConfig( 5063): no c2 equivalents for flags
+D/CCodecConfig( 5063): c2 config diff is   c2::u32 raw.channel-count.value = 2
+D/CCodecConfig( 5063):   c2::u32 raw.sample-rate.value = 48000
+D/CCodec  ( 5063): client requested max input size 519, which is smaller than what component recommended (8192); overriding with component recommendation.
+W/CCodec  ( 5063): This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+D/CCodec  ( 5063): encoding statistics level = 0
+D/CCodec  ( 5063): setup formats input: AMessage(what = 0x00000000) = {
+D/CCodec  ( 5063):   int32_t aac-drc-album-mode = 0
+D/CCodec  ( 5063):   int32_t aac-drc-boost-level = 127
+D/CCodec  ( 5063):   int32_t aac-drc-cut-level = 127
+D/CCodec  ( 5063):   int32_t aac-drc-effect-type = 3
+D/CCodec  ( 5063):   int32_t aac-encoded-target-level = -1
+D/CCodec  ( 5063):   int32_t aac-max-output-channel_count = 8
+D/CCodec  ( 5063):   int32_t aac-target-ref-level = 64
+D/CCodec  ( 5063):   int32_t bitrate = 64000
+D/CCodec  ( 5063):   int32_t channel-count = 2
+D/CCodec  ( 5063):   int32_t channel-mask = 0
+D/CCodec  ( 5063):   int32_t level = 0
+D/CCodec  ( 5063):   int32_t max-input-size = 8192
+D/CCodec  ( 5063):   int32_t max-output-channel-count = 8
+D/CCodec  ( 5063):   string mime = "audio/mp4a-latm"
+D/CCodec  ( 5063):   int32_t profile = 2
+D/CCodec  ( 5063):   int32_t sample-rate = 48000
+D/CCodec  ( 5063): }
+D/CCodec  ( 5063): setup formats output: AMessage(what = 0x00000000) = {
+D/CCodec  ( 5063):   int32_t aac-drc-album-mode = 0
+D/CCodec  ( 5063):   int32_t aac-drc-boost-level = 127
+D/CCodec  ( 5063):   int32_t aac-drc-cut-level = 127
+D/CCodec  ( 5063):   int32_t aac-drc-effect-type = 3
+D/CCodec  ( 5063):   int32_t aac-drc-output-loudness = -1
+D/CCodec  ( 5063):   int32_t aac-encoded-target-level = -1
+D/CCodec  ( 5063):   int32_t aac-max-output-channel_count = 8
+D/CCodec  ( 5063):   int32_t aac-target-ref-level = 64
+D/CCodec  ( 5063):   int32_t buffer-batch-max-output-size = 0
+D/CCodec  ( 5063):   int32_t buffer-batch-threshold-output-size = 0
+D/CCodec  ( 5063):   int32_t channel-count = 2
+D/CCodec  ( 5063):   int32_t channel-mask = 0
+D/CCodec  ( 5063):   int32_t max-output-channel-count = 8
+D/CCodec  ( 5063):   string mime = "audio/raw"
+D/CCodec  ( 5063):   int32_t sample-rate = 48000
+D/CCodec  ( 5063):   int32_t android._config-pcm-encoding = 2
+D/CCodec  ( 5063): }
+I/CCodecConfig( 5063): query failed after returning 21 values (BAD_INDEX)
+E/om.getcreds.app( 5063): Failed to query component interface for required system resources: 6
+D/MediaCodec( 5063): keep callback message for reclaim
+D/CCodec  ( 5063): [c2.android.aac.decoder] buffers are bound to CCodec for this session
+D/CCodecConfig( 5063): no c2 equivalents for log-session-id
+D/CCodecConfig( 5063): no c2 equivalents for importance
+D/CCodecConfig( 5063): no c2 equivalents for flags
+D/CCodecConfig( 5063): c2 config diff is   c2::u32 raw.channel-count.value = 2
+D/CCodecConfig( 5063):   c2::u32 raw.sample-rate.value = 48000
+D/CCodec  ( 5063): client requested max input size 519, which is smaller than what component recommended (8192); overriding with component recommendation.
+W/CCodec  ( 5063): This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+D/CCodec  ( 5063): encoding statistics level = 0
+D/CCodec  ( 5063): setup formats input: AMessage(what = 0x00000000) = {
+D/CCodec  ( 5063):   int32_t aac-drc-album-mode = 0
+D/CCodec  ( 5063):   int32_t aac-drc-boost-level = 127
+D/CCodec  ( 5063):   int32_t aac-drc-cut-level = 127
+D/CCodec  ( 5063):   int32_t aac-drc-effect-type = 3
+D/CCodec  ( 5063):   int32_t aac-encoded-target-level = -1
+D/CCodec  ( 5063):   int32_t aac-max-output-channel_count = 8
+D/CCodec  ( 5063):   int32_t aac-target-ref-level = 64
+D/CCodec  ( 5063):   int32_t bitrate = 64000
+D/CCodec  ( 5063):   int32_t channel-count = 2
+D/CCodec  ( 5063):   int32_t channel-mask = 0
+D/CCodec  ( 5063):   int32_t level = 0
+D/CCodec  ( 5063):   int32_t max-input-size = 8192
+D/CCodec  ( 5063):   int32_t max-output-channel-count = 8
+D/CCodec  ( 5063):   string mime = "audio/mp4a-latm"
+D/CCodec  ( 5063):   int32_t profile = 2
+D/CCodec  ( 5063):   int32_t sample-rate = 48000
+D/CCodec  ( 5063): }
+D/CCodec  ( 5063): setup formats output: AMessage(what = 0x00000000) = {
+D/CCodec  ( 5063):   int32_t aac-drc-album-mode = 0
+D/CCodec  ( 5063):   int32_t aac-drc-boost-level = 127
+D/CCodec  ( 5063):   int32_t aac-drc-cut-level = 127
+D/CCodec  ( 5063):   int32_t aac-drc-effect-type = 3
+D/CCodec  ( 5063):   int32_t aac-drc-output-loudness = -1
+D/CCodec  ( 5063):   int32_t aac-encoded-target-level = -1
+D/CCodec  ( 5063):   int32_t aac-max-output-channel_count = 8
+D/CCodec  ( 5063):   int32_t aac-target-ref-level = 64
+D/CCodec  ( 5063):   int32_t buffer-batch-max-output-size = 0
+D/CCodec  ( 5063):   int32_t buffer-batch-threshold-output-size = 0
+D/CCodec  ( 5063):   int32_t channel-count = 2
+D/CCodec  ( 5063):   int32_t channel-mask = 0
+D/CCodec  ( 5063):   int32_t max-output-channel-count = 8
+D/CCodec  ( 5063):   string mime = "audio/raw"
+D/CCodec  ( 5063):   int32_t sample-rate = 48000
+D/CCodec  ( 5063):   int32_t android._config-pcm-encoding = 2
+D/CCodec  ( 5063): }
+I/CCodecConfig( 5063): query failed after returning 21 values (BAD_INDEX)
+E/om.getcreds.app( 5063): Failed to query component interface for required system resources: 6
+D/MediaCodec( 5063): keep callback message for reclaim
+D/CCodecBufferChannel( 5063): [c2.android.aac.decoder#664] Created input block pool with allocatorID 16 => poolID 19 - OK (0)
+D/CCodecBufferChannel( 5063): [c2.android.aac.decoder#308] Created input block pool with allocatorID 16 => poolID 20 - OK (0)
+I/CCodecBufferChannel( 5063): [c2.android.aac.decoder#308] Created output block pool with allocatorID 16 => poolID 38 - OK
+I/CCodecBufferChannel( 5063): [c2.android.aac.decoder#664] Created output block pool with allocatorID 16 => poolID 37 - OK
+D/CCodecBufferChannel( 5063): [c2.android.aac.decoder#664] Configured output block pool ids 37 => OK
+D/CCodecBufferChannel( 5063): [c2.android.aac.decoder#308] Configured output block pool ids 38 => OK
+W/om.getcreds.app( 5063): AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+W/om.getcreds.app( 5063): AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+W/om.getcreds.app( 5063): AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+D/CCodecConfig( 5063): c2 config diff is   c2::u32 raw.channel-mask.value = 12
+D/CCodecBuffers( 5063): [c2.android.aac.decoder#664:1D-Output] popFromStashAndRegister: at 1000000000000us, output format changed to AMessage(what = 0x00000000) = {
+D/CCodecBuffers( 5063):   int32_t aac-drc-album-mode = 0
+D/CCodecBuffers( 5063):   int32_t aac-drc-boost-level = 127
+D/CCodecBuffers( 5063):   int32_t aac-drc-cut-level = 127
+D/CCodecBuffers( 5063):   int32_t aac-drc-effect-type = 3
+D/CCodecBuffers( 5063):   int32_t aac-drc-output-loudness = -1
+D/CCodecBuffers( 5063):   int32_t aac-encoded-target-level = -1
+D/CCodecBuffers( 5063):   int32_t aac-max-output-channel_count = 8
+D/CCodecBuffers( 5063):   int32_t aac-target-ref-level = 64
+D/CCodecBuffers( 5063):   int32_t buffer-batch-max-output-size = 0
+D/CCodecBuffers( 5063):   int32_t buffer-batch-threshold-output-size = 0
+D/CCodecBuffers( 5063):   int32_t channel-count = 2
+D/CCodecBuffers( 5063):   int32_t channel-mask = 12
+D/CCodecBuffers( 5063):   int32_t max-output-channel-count = 8
+D/CCodecBuffers( 5063):   string mime = "audio/raw"
+D/CCodecBuffers( 5063):   int32_t sample-rate = 48000
+D/CCodecBuffers( 5063):   int32_t android._config-pcm-encoding = 2
+D/CCodecBuffers( 5063): }
+W/om.getcreds.app( 5063): AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+D/CCodecConfig( 5063): c2 config diff is   c2::u32 raw.channel-mask.value = 12
+D/CCodecBuffers( 5063): [c2.android.aac.decoder#308:1D-Output] popFromStashAndRegister: at 1000000000000us, output format changed to AMessage(what = 0x00000000) = {
+D/CCodecBuffers( 5063):   int32_t aac-drc-album-mode = 0
+D/CCodecBuffers( 5063):   int32_t aac-drc-boost-level = 127
+D/CCodecBuffers( 5063):   int32_t aac-drc-cut-level = 127
+D/CCodecBuffers( 5063):   int32_t aac-drc-effect-type = 3
+D/CCodecBuffers( 5063):   int32_t aac-drc-output-loudness = -1
+D/CCodecBuffers( 5063):   int32_t aac-encoded-target-level = -1
+D/CCodecBuffers( 5063):   int32_t aac-max-output-channel_count = 8
+D/CCodecBuffers( 5063):   int32_t aac-target-ref-level = 64
+D/CCodecBuffers( 5063):   int32_t buffer-batch-max-output-size = 0
+D/CCodecBuffers( 5063):   int32_t buffer-batch-threshold-output-size = 0
+D/CCodecBuffers( 5063):   int32_t channel-count = 2
+D/CCodecBuffers( 5063):   int32_t channel-mask = 12
+D/CCodecBuffers( 5063):   int32_t max-output-channel-count = 8
+D/CCodecBuffers( 5063):   string mime = "audio/raw"
+D/CCodecBuffers( 5063):   int32_t sample-rate = 48000
+D/CCodecBuffers( 5063):   int32_t android._config-pcm-encoding = 2
+D/CCodecBuffers( 5063): }
+D/CCodecConfig( 5063): c2 config diff is   c2::u32 raw.color.matrix = 3
+D/CCodecConfig( 5063):   c2::u32 raw.crop.height = 1280
+D/CCodecConfig( 5063):   c2::u32 raw.crop.left = 0
+D/CCodecConfig( 5063):   c2::u32 raw.crop.top = 0
+D/CCodecConfig( 5063):   c2::u32 raw.crop.width = 720
+D/CCodecBuffers( 5063): [c2.goldfish.h264.decoder#892:2D-Output] popFromStashAndRegister: at 1000000000000us, output format changed to AMessage(what = 0x00000000) = {
+D/CCodecBuffers( 5063):   int32_t android._color-format = 2135033992
+D/CCodecBuffers( 5063):   int32_t android._video-scaling = 1
+D/CCodecBuffers( 5063):   int32_t rotation-degrees = 0
+D/CCodecBuffers( 5063):   int32_t color-standard = 86
+D/CCodecBuffers( 5063):   int32_t color-range = 2
+D/CCodecBuffers( 5063):   int32_t color-transfer = 2
+D/CCodecBuffers( 5063):   int32_t sar-height = 1
+D/CCodecBuffers( 5063):   int32_t sar-width = 1
+D/CCodecBuffers( 5063):   Rect crop(0, 0, 719, 1279)
+D/CCodecBuffers( 5063):   int32_t width = 720
+D/CCodecBuffers( 5063):   Buffer hdr10-plus-info = {
+D/CCodecBuffers( 5063):   }
+D/CCodecBuffers( 5063):   int32_t height = 1280
+D/CCodecBuffers( 5063):   int32_t max-height = 1280
+D/CCodecBuffers( 5063):   int32_t max-width = 720
+D/CCodecBuffers( 5063):   string mime = "video/raw"
+D/CCodecBuffers( 5063):   int32_t android._dataspace = 276955136
+D/CCodecBuffers( 5063):   int32_t color-format = 2130708361
+D/CCodecBuffers( 5063): }
+D/CCodecConfig( 5063): c2 config diff is   c2::u32 raw.color.matrix = 3
+D/CCodecConfig( 5063):   c2::u32 raw.crop.height = 1280
+D/CCodecConfig( 5063):   c2::u32 raw.crop.left = 0
+D/CCodecConfig( 5063):   c2::u32 raw.crop.top = 0
+D/CCodecConfig( 5063):   c2::u32 raw.crop.width = 720
+D/CCodecBuffers( 5063): [c2.goldfish.h264.decoder#958:2D-Output] popFromStashAndRegister: at 1000000000000us, output format changed to AMessage(what = 0x00000000) = {
+D/CCodecBuffers( 5063):   int32_t android._color-format = 2135033992
+D/CCodecBuffers( 5063):   int32_t android._video-scaling = 1
+D/CCodecBuffers( 5063):   int32_t rotation-degrees = 0
+D/CCodecBuffers( 5063):   int32_t color-standard = 86
+D/CCodecBuffers( 5063):   int32_t color-range = 2
+D/CCodecBuffers( 5063):   int32_t color-transfer = 2
+D/CCodecBuffers( 5063):   int32_t sar-height = 1
+D/CCodecBuffers( 5063):   int32_t sar-width = 1
+D/CCodecBuffers( 5063):   Rect crop(0, 0, 719, 1279)
+D/CCodecBuffers( 5063):   int32_t width = 720
+D/CCodecBuffers( 5063):   Buffer hdr10-plus-info = {
+D/CCodecBuffers( 5063):   }
+D/CCodecBuffers( 5063):   int32_t height = 1280
+D/CCodecBuffers( 5063):   int32_t max-height = 1280
+D/CCodecBuffers( 5063):   int32_t max-width = 720
+D/CCodecBuffers( 5063):   string mime = "video/raw"
+D/CCodecBuffers( 5063):   int32_t android._dataspace = 276955136
+D/CCodecBuffers( 5063):   int32_t color-format = 2130708361
+D/CCodecBuffers( 5063): }
+I/om.getcreds.app( 5063): hiddenapi: Accessing hidden method Landroid/media/AudioTrack;->getLatency()I (runtime_flags=0, domain=platform, api=unsupported) from Landroidx/media3/exoplayer/audio/AudioTrackPositionTracker; (domain=app, TargetSdkVersion=36) using reflection: allowed
+I/ExoPlayerImpl( 5063): Release 1af4410 [AndroidXMedia3/1.9.2] [emu64xa, sdk_gphone64_x86_64, Google, 37] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+D/CCodecBufferChannel( 5063): [c2.goldfish.h264.decoder#958] MediaCodec discarded an unknown buffer
+D/MediaCodec( 5063): keep callback message for reclaim
+D/CCodecBufferChannel( 5063): [c2.goldfish.h264.decoder#958] Ignoring stale input buffer done callback: last flush index = 12, frameIndex = 11
+I/CCodecConfig( 5063): query failed after returning 14 values (BAD_INDEX)
+D/CCodecConfig( 5063): c2 config diff is   c2::u32 coded.vui.color.matrix = 3
+D/CCodecConfig( 5063):   c2::u32 coded.vui.color.primaries = 1
+D/CCodecConfig( 5063):   c2::u32 coded.vui.color.transfer = 2
+D/CCodecBufferChannel( 5063): [c2.goldfish.h264.decoder#958] flushed work; ignored.
+D/CCodecBufferChannel( 5063): [c2.goldfish.h264.decoder#958] Discard frames from previous generation.
+D/MediaCodec( 5063): keep callback message for reclaim
+I/CCodecConfig( 5063): query failed after returning 21 values (BAD_INDEX)
+I/Surface ( 5063): Creating surface for consumer unnamed-5063-4 with slotExpansion=0 for 64 slots
+D/SurfaceUtils( 5063): connecting to surface 0x78678405cea0, reason connectToSurface
+I/MediaCodec( 5063): [c2.goldfish.h264.decoder] setting surface generation to 5184514
+D/SurfaceUtils( 5063): disconnecting from surface 0x78678405cea0, reason connectToSurface(reconnect)
+D/SurfaceUtils( 5063): connecting to surface 0x78678405ce90, reason connectToSurface(reconnect-with-listener)
+D/Codec2Client( 5063): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+D/LegacyGraphicsTracker( 5063): new surface in configuration: maxDequeueRequested(0), maxDequeueCommitted(12)
+D/LegacyGraphicsTracker( 5063): new surface configured with id:21745419419652 gen:5184514 maxDequeue:12
+D/LegacyGraphicsTracker( 5063): maxDequeueCount is already 12
+D/Codec2Client( 5063): setOutputSurface -- generation=5184514 consumer usage=0x900
+D/SurfaceUtils( 5063): disconnecting from surface 0x786784050710, reason disconnectFromSurface
+D/CCodec  ( 5063): hold CodecLooper(1) until release
+D/CCodecBufferChannel( 5063): [c2.goldfish.h264.decoder#958] MediaCodec discarded an unknown buffer
+D/CCodecBufferChannel( 5063): [c2.goldfish.h264.decoder#958] MediaCodec discarded an unknown buffer
+D/CCodecBufferChannel( 5063): [c2.goldfish.h264.decoder#958] MediaCodec discarded an unknown buffer
+D/CCodecBufferChannel( 5063): [c2.goldfish.h264.decoder#958] MediaCodec discarded an unknown buffer
+D/SurfaceUtils( 5063): disconnecting from surface 0x78678405cea0, reason disconnectFromSurface
+D/CCodecBufferChannel( 5063): [c2.android.aac.decoder#664] MediaCodec discarded an unknown buffer
+D/CCodecBufferChannel( 5063): [c2.android.aac.decoder#664] MediaCodec discarded an unknown buffer
+D/CCodecBufferChannel( 5063): [c2.android.aac.decoder#664] MediaCodec discarded an unknown buffer
+D/CCodecBufferChannel( 5063): [c2.android.aac.decoder#664] MediaCodec discarded an unknown buffer
+D/CCodec  ( 5063): hold CodecLooper(1) until release
+E/ConsumerBase( 5063): [ImageReader-1x1f22m7-5063-0] abandonLocked: ConsumerBase is abandoned!
+I/om.getcreds.app( 5063): Background concurrent mark compact GC freed 324KB AllocSpace bytes, 23(1564KB) LOS objects, 49% free, 10MB/21MB, paused 881us,14.901ms total 237.139ms
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 4(25165824 size) used buffers - 92/97 (recycle/alloc) - 5/97 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x786904064718 : 0(0 size) total buffers - 0(0 size) used buffers - 24/29 (recycle/alloc) - 5/20 (fetch/transfer)
+D/AidlBufferPoolAcc( 5063): evictor expired: 1, evicted: 1
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 1(8192 size) used buffers - 233/238 (recycle/alloc) - 5/237 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x78690404fa18 : 0(0 size) total buffers - 0(0 size) used buffers - 13/18 (recycle/alloc) - 5/12 (fetch/transfer)
+D/AidlBufferPoolAcc( 5063): evictor expired: 1, evicted: 1
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 5(31457280 size) used buffers - 214/219 (recycle/alloc) - 5/218 (fetch/transfer)
+D/CCodecBuffers( 5063): [c2.android.aac.decoder#308:1D-Output] received null buffer
+D/MediaCodec( 5063): keep callback message for reclaim
+I/CCodecConfig( 5063): query failed after returning 21 values (BAD_INDEX)
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 1(8192 size) used buffers - 489/494 (recycle/alloc) - 5/491 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 4(25165824 size) used buffers - 336/341 (recycle/alloc) - 5/341 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 4(32768 size) used buffers - 741/746 (recycle/alloc) - 5/741 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 5(31457280 size) used buffers - 461/466 (recycle/alloc) - 5/465 (fetch/transfer)
+D/CCodecBuffers( 5063): [c2.android.aac.decoder#308:1D-Output] received null buffer
+D/MediaCodec( 5063): keep callback message for reclaim
+I/CCodecConfig( 5063): query failed after returning 21 values (BAD_INDEX)
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 1(8192 size) used buffers - 977/982 (recycle/alloc) - 5/977 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 4(25165824 size) used buffers - 582/587 (recycle/alloc) - 5/587 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 1(8192 size) used buffers - 1229/1234 (recycle/alloc) - 5/1229 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 5(31457280 size) used buffers - 696/701 (recycle/alloc) - 5/699 (fetch/transfer)
+D/CCodecBuffers( 5063): [c2.android.aac.decoder#308:1D-Output] received null buffer
+D/MediaCodec( 5063): keep callback message for reclaim
+I/CCodecConfig( 5063): query failed after returning 21 values (BAD_INDEX)
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 4(32768 size) used buffers - 1436/1441 (recycle/alloc) - 5/1429 (fetch/transfer)
+D/AudioTrack( 5063): getTimestamp_l(15): device stall time corrected using current time 3870666065500
+I/Choreographer( 5063): Skipped 35 frames!  The application may be doing too much work on its main thread.
+D/PipelineWatcher( 5063): onInputBufferReleased: frameIndex not found (1566); ignored
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 5(31457280 size) used buffers - 804/809 (recycle/alloc) - 5/808 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 1(8192 size) used buffers - 1641/1646 (recycle/alloc) - 5/1636 (fetch/transfer)
+D/AudioTrack( 5063): getTimestamp_l(15): device stall time corrected using current time 3876379296300
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 5(31457280 size) used buffers - 901/906 (recycle/alloc) - 5/905 (fetch/transfer)
+D/AudioTrack( 5063): getTimestamp_l(15): device stall time corrected using current time 3878782380800
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 4(32768 size) used buffers - 1852/1857 (recycle/alloc) - 5/1846 (fetch/transfer)
+D/CCodecBuffers( 5063): [c2.android.aac.decoder#308:1D-Output] received null buffer
+D/MediaCodec( 5063): keep callback message for reclaim
+I/CCodecConfig( 5063): query failed after returning 21 values (BAD_INDEX)
+D/PipelineWatcher( 5063): onInputBufferReleased: frameIndex not found (1938); ignored
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 5(31457280 size) used buffers - 1024/1029 (recycle/alloc) - 5/1028 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 3(24576 size) used buffers - 2106/2111 (recycle/alloc) - 5/2095 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 4(25165824 size) used buffers - 1148/1153 (recycle/alloc) - 5/1152 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 1(8192 size) used buffers - 2353/2358 (recycle/alloc) - 5/2343 (fetch/transfer)
+D/CCodecBuffers( 5063): [c2.android.aac.decoder#308:1D-Output] received null buffer
+D/MediaCodec( 5063): keep callback message for reclaim
+I/CCodecConfig( 5063): query failed after returning 21 values (BAD_INDEX)
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 5(31457280 size) used buffers - 1270/1275 (recycle/alloc) - 5/1274 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 1(8192 size) used buffers - 2610/2615 (recycle/alloc) - 5/2597 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 5(31457280 size) used buffers - 1393/1398 (recycle/alloc) - 5/1397 (fetch/transfer)
+D/CCodecBuffers( 5063): [c2.android.aac.decoder#308:1D-Output] received null buffer
+D/MediaCodec( 5063): keep callback message for reclaim
+I/CCodecConfig( 5063): query failed after returning 21 values (BAD_INDEX)
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 1(8192 size) used buffers - 2856/2861 (recycle/alloc) - 5/2841 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 5(31457280 size) used buffers - 1515/1520 (recycle/alloc) - 5/1519 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 1(8192 size) used buffers - 3106/3111 (recycle/alloc) - 5/3091 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 4(25165824 size) used buffers - 1640/1645 (recycle/alloc) - 5/1644 (fetch/transfer)
+D/CCodecBuffers( 5063): [c2.android.aac.decoder#308:1D-Output] received null buffer
+D/MediaCodec( 5063): keep callback message for reclaim
+I/CCodecConfig( 5063): query failed after returning 21 values (BAD_INDEX)
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 1(8192 size) used buffers - 3362/3367 (recycle/alloc) - 5/3342 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 4(25165824 size) used buffers - 1762/1767 (recycle/alloc) - 5/1767 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 1(8192 size) used buffers - 3610/3615 (recycle/alloc) - 5/3590 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 4(25165824 size) used buffers - 1886/1891 (recycle/alloc) - 5/1891 (fetch/transfer)
+D/CCodecBuffers( 5063): [c2.android.aac.decoder#308:1D-Output] received null buffer
+D/MediaCodec( 5063): keep callback message for reclaim
+I/CCodecConfig( 5063): query failed after returning 21 values (BAD_INDEX)
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 2(16384 size) used buffers - 3869/3874 (recycle/alloc) - 5/3843 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 5(31457280 size) used buffers - 2009/2014 (recycle/alloc) - 5/2013 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 1(8192 size) used buffers - 4116/4121 (recycle/alloc) - 5/4091 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 5(31457280 size) used buffers - 2133/2138 (recycle/alloc) - 5/2137 (fetch/transfer)
+D/CCodecBuffers( 5063): [c2.android.aac.decoder#308:1D-Output] received null buffer
+D/MediaCodec( 5063): keep callback message for reclaim
+I/CCodecConfig( 5063): query failed after returning 21 values (BAD_INDEX)
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 1(8192 size) used buffers - 4369/4374 (recycle/alloc) - 5/4341 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 5(31457280 size) used buffers - 2255/2260 (recycle/alloc) - 5/2259 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 1(8192 size) used buffers - 4621/4626 (recycle/alloc) - 5/4593 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 5(31457280 size) used buffers - 2378/2383 (recycle/alloc) - 5/2382 (fetch/transfer)
+D/CCodecBuffers( 5063): [c2.android.aac.decoder#308:1D-Output] received null buffer
+D/MediaCodec( 5063): keep callback message for reclaim
+I/CCodecConfig( 5063): query failed after returning 21 values (BAD_INDEX)
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 1(8192 size) used buffers - 4883/4888 (recycle/alloc) - 5/4850 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 5(31457280 size) used buffers - 2501/2506 (recycle/alloc) - 5/2505 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 4(32768 size) used buffers - 5138/5143 (recycle/alloc) - 5/5103 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 5(31457280 size) used buffers - 2626/2631 (recycle/alloc) - 5/2630 (fetch/transfer)
+D/CCodecBuffers( 5063): [c2.android.aac.decoder#308:1D-Output] received null buffer
+D/MediaCodec( 5063): keep callback message for reclaim
+I/CCodecConfig( 5063): query failed after returning 21 values (BAD_INDEX)
+D/AidlBufferPool( 5063): bufferpool2 0x786904030698 : 5(40960 size) total buffers - 4(32768 size) used buffers - 5391/5396 (recycle/alloc) - 5/5351 (fetch/transfer)
+D/AidlBufferPool( 5063): bufferpool2 0x78690403b8a8 : 5(31457280 size) total buffers - 5(31457280 size) used buffers - 2750/2755 (recycle/alloc) - 5/2754 (fetch/transfer)
+Lost connection to device.
