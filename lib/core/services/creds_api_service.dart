@@ -730,6 +730,103 @@ class CredsApiService {
         .toList();
   }
 
+  /// `GET /v1/places/nearby` — locales deportivos abiertos dentro del radio GPS indicado.
+  Future<List<CredsNearbyPlaceItem>> getNearbyPlaces({
+    required double lat,
+    required double lng,
+    int radiusMeters = 3000,
+    String? category,
+    String? query,
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    if (!hasSession) {
+      throw const CredsApiException(
+        statusCode: 401,
+        message: 'Sin sesión activa para buscar locales cercanos.',
+        isNetworkOrOfflineError: true,
+      );
+    }
+
+    final queryParams = <String, String>{
+      'lat': lat.toString(),
+      'lng': lng.toString(),
+      'radius': radiusMeters.toString(),
+      'limit': limit.toString(),
+      'offset': offset.toString(),
+    };
+    if (category != null && category.trim().isNotEmpty) {
+      queryParams['category'] = category.trim();
+    }
+    if (query != null && query.trim().isNotEmpty) {
+      queryParams['q'] = query.trim();
+    }
+
+    final json = await _sendJson(
+      method: 'GET',
+      path: '/places/nearby',
+      queryParameters: queryParams,
+      requiresAuth: true,
+    );
+
+    final rawItems = json['items'];
+    if (rawItems is! List) return const [];
+    return rawItems
+        .whereType<Map<String, dynamic>>()
+        .map(CredsNearbyPlaceItem.fromJson)
+        .toList();
+  }
+
+  /// `GET /v1/places/events/nearby` — eventos deportivos cercanos en el mapa (`05 Exploracion`).
+  Future<List<CredsNearbyEventItem>> getNearbyEvents({
+    required double lat,
+    required double lng,
+    int radiusMeters = 3000,
+    String? category,
+    String? query,
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    if (!hasSession) {
+      throw const CredsApiException(
+        statusCode: 401,
+        message: 'Sin sesión activa para buscar eventos cercanos.',
+        isNetworkOrOfflineError: true,
+      );
+    }
+
+    final queryParams = <String, String>{
+      'lat': lat.toString(),
+      'lng': lng.toString(),
+      'radius': radiusMeters.toString(),
+      'limit': limit.toString(),
+      'offset': offset.toString(),
+    };
+    if (category != null && category.trim().isNotEmpty) {
+      queryParams['category'] = category.trim();
+    }
+    if (query != null && query.trim().isNotEmpty) {
+      queryParams['q'] = query.trim();
+    }
+
+    final decoded = await _sendDynamic(
+      method: 'GET',
+      path: '/places/events/nearby',
+      queryParameters: queryParams,
+      requiresAuth: true,
+    );
+
+    final rawItems = decoded is List
+        ? decoded
+        : (decoded is Map<String, dynamic> && decoded['items'] is List
+            ? decoded['items'] as List
+            : const <dynamic>[]);
+    return rawItems
+        .whereType<Map<String, dynamic>>()
+        .map(CredsNearbyEventItem.fromJson)
+        .toList();
+  }
+
   /// `POST /v1/users/onboarding/duels/prepare`
   Future<void> prepareOnboardingDuels(List<String> placeIds) async {
     if (!hasSession) {
@@ -1006,10 +1103,22 @@ class CredsApiService {
   }
 
   /// Sube un avatar a Cloudflare R2 vía URL prefirmada y devuelve `publicUrl`.
-  Future<String> uploadAvatarImage(PickedImage image) async {
+  Future<String> uploadAvatarImage(PickedImage image) {
+    return _uploadMediaWithPurpose(image: image, purpose: 'avatar');
+  }
+
+  /// Sube una foto de visita a Cloudflare R2 vía URL prefirmada y devuelve `publicUrl`.
+  Future<String> uploadVisitImage(PickedImage image) {
+    return _uploadMediaWithPurpose(image: image, purpose: 'visit');
+  }
+
+  Future<String> _uploadMediaWithPurpose({
+    required PickedImage image,
+    required String purpose,
+  }) async {
     final contentType = _resolveImageContentType(image);
     final presign = await presignMediaUpload(
-      purpose: 'avatar',
+      purpose: purpose,
       contentType: contentType,
       fileSizeBytes: image.sizeInBytes,
     );
@@ -1027,7 +1136,7 @@ class CredsApiService {
         throw CredsApiException(
           statusCode: putResponse.statusCode,
           message:
-              'No se pudo subir la foto de perfil (${putResponse.statusCode}).',
+              'No se pudo subir la imagen (${putResponse.statusCode}).',
         );
       }
       return presign.publicUrl;
@@ -1073,7 +1182,7 @@ class CredsApiService {
   }
 
   // ---------------------------------------------------------------------------
-  // ENDPOINTS DE FEED (`/v1/feed`)
+  // ENDPOINTS DE FEED, RECOMENDACIONES, VISITAS, FAVORITOS Y FOLLOW (`/v1/*`)
   // ---------------------------------------------------------------------------
 
   /// `GET /v1/feed?tab=...&limit=...&offset=...`
@@ -1111,6 +1220,353 @@ class CredsApiService {
         .toList();
   }
 
+  /// `POST /v1/feed/{targetType}/{targetId}/like`
+  Future<void> likeFeedItem({
+    required String targetType,
+    required String targetId,
+  }) async {
+    if (!hasSession) {
+      throw const CredsApiException(
+        statusCode: 401,
+        message: 'Sin sesión activa para dar like.',
+        isNetworkOrOfflineError: true,
+      );
+    }
+    await _sendDynamic(
+      method: 'POST',
+      path: '/feed/$targetType/$targetId/like',
+      requiresAuth: true,
+      allowEmptyResponse: true,
+    );
+  }
+
+  /// `DELETE /v1/feed/{targetType}/{targetId}/like`
+  Future<void> unlikeFeedItem({
+    required String targetType,
+    required String targetId,
+  }) async {
+    if (!hasSession) {
+      throw const CredsApiException(
+        statusCode: 401,
+        message: 'Sin sesión activa para quitar like.',
+        isNetworkOrOfflineError: true,
+      );
+    }
+    await _sendDynamic(
+      method: 'DELETE',
+      path: '/feed/$targetType/$targetId/like',
+      requiresAuth: true,
+      allowEmptyResponse: true,
+    );
+  }
+
+  /// `GET /v1/feed/{targetType}/{targetId}/comments`
+  Future<List<CredsFeedComment>> getFeedComments({
+    required String targetType,
+    required String targetId,
+  }) async {
+    if (!hasSession) {
+      throw const CredsApiException(
+        statusCode: 401,
+        message: 'Sin sesión activa para cargar comentarios.',
+        isNetworkOrOfflineError: true,
+      );
+    }
+    final decoded = await _sendDynamic(
+      method: 'GET',
+      path: '/feed/$targetType/$targetId/comments',
+      requiresAuth: true,
+    );
+    final rawList = decoded is List
+        ? decoded
+        : (decoded is Map<String, dynamic> && decoded['items'] is List
+            ? decoded['items'] as List
+            : const <dynamic>[]);
+    return rawList
+        .whereType<Map<String, dynamic>>()
+        .map(CredsFeedComment.fromJson)
+        .toList();
+  }
+
+  /// `POST /v1/feed/{targetType}/{targetId}/comments`
+  Future<CredsFeedComment> addFeedComment({
+    required String targetType,
+    required String targetId,
+    required String content,
+  }) async {
+    if (!hasSession) {
+      throw const CredsApiException(
+        statusCode: 401,
+        message: 'Sin sesión activa para comentar.',
+        isNetworkOrOfflineError: true,
+      );
+    }
+    final json = await _sendJson(
+      method: 'POST',
+      path: '/feed/$targetType/$targetId/comments',
+      requiresAuth: true,
+      body: {'content': content.trim()},
+    );
+    return CredsFeedComment.fromJson(json);
+  }
+
+  /// `POST /v1/recommendations`
+  Future<HomeFeedItem> createRecommendation({
+    required String headline,
+    required String locationLabel,
+    String? details,
+  }) async {
+    if (!hasSession) {
+      throw const CredsApiException(
+        statusCode: 401,
+        message: 'Sin sesión activa para publicar recomendación.',
+        isNetworkOrOfflineError: true,
+      );
+    }
+    final body = <String, dynamic>{
+      'headline': headline.trim(),
+      'locationLabel': locationLabel.trim(),
+    };
+    if (details != null && details.trim().isNotEmpty) {
+      body['details'] = details.trim();
+    }
+    final json = await _sendJson(
+      method: 'POST',
+      path: '/recommendations',
+      requiresAuth: true,
+      body: body,
+    );
+    return HomeFeedItem.fromApiJson(json);
+  }
+
+  /// `GET /v1/visits/tags?q=...`
+  Future<List<CredsVisitTagItem>> getVisitTags({String? query}) async {
+    if (!hasSession) {
+      throw const CredsApiException(
+        statusCode: 401,
+        message: 'Sin sesión activa para obtener tags.',
+        isNetworkOrOfflineError: true,
+      );
+    }
+    final trimmed = query?.trim();
+    final decoded = await _sendDynamic(
+      method: 'GET',
+      path: '/visits/tags',
+      queryParameters:
+          (trimmed != null && trimmed.isNotEmpty) ? {'q': trimmed} : null,
+      requiresAuth: true,
+    );
+    if (decoded is! List) return const [];
+    return decoded
+        .whereType<Map<String, dynamic>>()
+        .map(CredsVisitTagItem.fromJson)
+        .toList();
+  }
+
+  /// `GET /v1/visits/lists/catalog`
+  Future<List<CredsListBucketItem>> getVisitListsCatalog() async {
+    if (!hasSession) {
+      throw const CredsApiException(
+        statusCode: 401,
+        message: 'Sin sesión activa para obtener listas.',
+        isNetworkOrOfflineError: true,
+      );
+    }
+    final decoded = await _sendDynamic(
+      method: 'GET',
+      path: '/visits/lists/catalog',
+      requiresAuth: true,
+    );
+    if (decoded is! List) return const [];
+    return decoded
+        .whereType<Map<String, dynamic>>()
+        .map(CredsListBucketItem.fromJson)
+        .toList();
+  }
+
+  /// `POST /v1/visits`
+  Future<CredsCreateVisitResponse> createVisit({
+    required String placeId,
+    required String sentiment,
+    String? listCode,
+    List<String>? tagCodes,
+    String? notes,
+    List<String>? activityCodes,
+    List<String>? photoUrls,
+    DateTime? visitedAt,
+  }) async {
+    if (!hasSession) {
+      throw const CredsApiException(
+        statusCode: 401,
+        message: 'Sin sesión activa para registrar visita.',
+        isNetworkOrOfflineError: true,
+      );
+    }
+    final body = <String, dynamic>{
+      'placeId': placeId,
+      'sentiment': sentiment,
+    };
+    if (listCode != null && listCode.trim().isNotEmpty) {
+      body['listCode'] = listCode.trim();
+    }
+    if (tagCodes != null && tagCodes.isNotEmpty) {
+      body['tagCodes'] = tagCodes;
+    }
+    if (notes != null && notes.trim().isNotEmpty) {
+      body['notes'] = notes.trim();
+    }
+    if (activityCodes != null && activityCodes.isNotEmpty) {
+      body['activityCodes'] = activityCodes;
+    }
+    if (photoUrls != null && photoUrls.isNotEmpty) {
+      body['photoUrls'] = photoUrls;
+    }
+    if (visitedAt != null) {
+      body['visitedAt'] = visitedAt.toUtc().toIso8601String();
+    }
+
+    final json = await _sendJson(
+      method: 'POST',
+      path: '/visits',
+      requiresAuth: true,
+      body: body,
+    );
+    return CredsCreateVisitResponse.fromJson(json);
+  }
+
+  /// `POST /v1/visits/{visitId}/versus`
+  Future<CredsVisitItem> submitVisitVersus({
+    required String visitId,
+    List<CredsDuelComparisonInput> comparisons = const [],
+    bool skipped = false,
+  }) async {
+    if (!hasSession) {
+      throw const CredsApiException(
+        statusCode: 401,
+        message: 'Sin sesión activa para resolver duelo Versus.',
+        isNetworkOrOfflineError: true,
+      );
+    }
+    final json = await _sendJson(
+      method: 'POST',
+      path: '/visits/$visitId/versus',
+      requiresAuth: true,
+      body: {
+        'comparisons': comparisons.map((c) => c.toJson()).toList(),
+        'skipped': skipped,
+      },
+    );
+    final visitMap = json['visit'] is Map<String, dynamic>
+        ? json['visit'] as Map<String, dynamic>
+        : json;
+    return CredsVisitItem.fromJson(visitMap);
+  }
+
+  /// `GET /v1/favorites`
+  Future<List<CredsFavoriteItem>> getFavorites() async {
+    if (!hasSession) {
+      throw const CredsApiException(
+        statusCode: 401,
+        message: 'Sin sesión activa para obtener favoritos.',
+        isNetworkOrOfflineError: true,
+      );
+    }
+    final decoded = await _sendDynamic(
+      method: 'GET',
+      path: '/favorites',
+      requiresAuth: true,
+    );
+    if (decoded is! List) return const [];
+    return decoded
+        .whereType<Map<String, dynamic>>()
+        .map(CredsFavoriteItem.fromJson)
+        .toList();
+  }
+
+  /// `POST /v1/favorites`
+  Future<CredsFavoriteItem> upsertFavorite({
+    required String placeId,
+    String? listCode,
+    List<String>? tagCodes,
+    String? notes,
+  }) async {
+    if (!hasSession) {
+      throw const CredsApiException(
+        statusCode: 401,
+        message: 'Sin sesión activa para guardar favorito.',
+        isNetworkOrOfflineError: true,
+      );
+    }
+    final body = <String, dynamic>{'placeId': placeId};
+    if (listCode != null && listCode.trim().isNotEmpty) {
+      body['listCode'] = listCode.trim();
+    }
+    if (tagCodes != null && tagCodes.isNotEmpty) {
+      body['tagCodes'] = tagCodes;
+    }
+    if (notes != null && notes.trim().isNotEmpty) {
+      body['notes'] = notes.trim();
+    }
+    final json = await _sendJson(
+      method: 'POST',
+      path: '/favorites',
+      requiresAuth: true,
+      body: body,
+    );
+    return CredsFavoriteItem.fromJson(json);
+  }
+
+  /// `DELETE /v1/favorites/{placeId}`
+  Future<void> removeFavorite(String placeId) async {
+    if (!hasSession) {
+      throw const CredsApiException(
+        statusCode: 401,
+        message: 'Sin sesión activa para quitar favorito.',
+        isNetworkOrOfflineError: true,
+      );
+    }
+    await _sendDynamic(
+      method: 'DELETE',
+      path: '/favorites/$placeId',
+      requiresAuth: true,
+      allowEmptyResponse: true,
+    );
+  }
+
+  /// `POST /v1/users/{targetUserId}/follow`
+  Future<CredsFollowActionResponse> followUser(String targetUserId) async {
+    if (!hasSession) {
+      throw const CredsApiException(
+        statusCode: 401,
+        message: 'Sin sesión activa para seguir usuario.',
+        isNetworkOrOfflineError: true,
+      );
+    }
+    final json = await _sendJson(
+      method: 'POST',
+      path: '/users/$targetUserId/follow',
+      requiresAuth: true,
+    );
+    return CredsFollowActionResponse.fromJson(json);
+  }
+
+  /// `DELETE /v1/users/{targetUserId}/follow`
+  Future<CredsFollowActionResponse> unfollowUser(String targetUserId) async {
+    if (!hasSession) {
+      throw const CredsApiException(
+        statusCode: 401,
+        message: 'Sin sesión activa para dejar de seguir usuario.',
+        isNetworkOrOfflineError: true,
+      );
+    }
+    final json = await _sendJson(
+      method: 'DELETE',
+      path: '/users/$targetUserId/follow',
+      requiresAuth: true,
+    );
+    return CredsFollowActionResponse.fromJson(json);
+  }
+
   // ---------------------------------------------------------------------------
   // TRANSPORTE HTTP PRIVADO
   // ---------------------------------------------------------------------------
@@ -1144,6 +1600,7 @@ class CredsApiService {
     Map<String, String>? queryParameters,
     Map<String, dynamic>? body,
     bool requiresAuth = false,
+    bool allowEmptyResponse = false,
   }) async {
     final baseUri = Uri.parse('$_baseUrl$path');
     final uri = queryParameters != null && queryParameters.isNotEmpty
@@ -1196,6 +1653,7 @@ class CredsApiService {
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         if (decoded == null) {
+          if (allowEmptyResponse) return const <String, dynamic>{};
           throw CredsApiException(
             statusCode: response.statusCode,
             message: 'Respuesta vacía o no JSON del servidor.',
@@ -1478,6 +1936,324 @@ class CredsMatchContactsResponse {
           : const [],
       inviteUrl: (json['inviteUrl'] ?? '').toString(),
       shareMessage: (json['shareMessage'] ?? '').toString(),
+    );
+  }
+}
+
+/// Comentario en una publicación del feed (`FeedCommentItemDto`).
+class CredsFeedComment {
+  final String id;
+  final String authorId;
+  final String authorName;
+  final String authorInitials;
+  final String? authorAvatarUrl;
+  final String content;
+  final DateTime? createdAt;
+
+  const CredsFeedComment({
+    required this.id,
+    required this.authorId,
+    required this.authorName,
+    required this.authorInitials,
+    this.authorAvatarUrl,
+    required this.content,
+    this.createdAt,
+  });
+
+  factory CredsFeedComment.fromJson(Map<String, dynamic> json) {
+    final author = json['author'] is Map<String, dynamic>
+        ? json['author'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final rawAvatar = author['avatarUrl'];
+    return CredsFeedComment(
+      id: (json['id'] ?? '').toString(),
+      authorId: (author['id'] ?? '').toString(),
+      authorName: (author['displayName'] ?? 'Creds User').toString(),
+      authorInitials: (author['initials'] ?? 'CR').toString(),
+      authorAvatarUrl:
+          rawAvatar is String && rawAvatar.trim().isNotEmpty ? rawAvatar : null,
+      content: (json['content'] ?? '').toString(),
+      createdAt: DateTime.tryParse((json['createdAt'] ?? '').toString()),
+    );
+  }
+}
+
+/// Etiqueta frecuente devuelta por `GET /v1/visits/tags` (`TagItemDto`).
+class CredsVisitTagItem {
+  final String code;
+  final String label;
+  final int usesCount;
+
+  const CredsVisitTagItem({
+    required this.code,
+    required this.label,
+    required this.usesCount,
+  });
+
+  factory CredsVisitTagItem.fromJson(Map<String, dynamic> json) {
+    return CredsVisitTagItem(
+      code: (json['code'] ?? '').toString(),
+      label: (json['label'] ?? '').toString(),
+      usesCount: (json['usesCount'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+/// Bucket de lista devuelto por `GET /v1/visits/lists/catalog` (`ListBucketItemDto`).
+class CredsListBucketItem {
+  final String code;
+  final String label;
+
+  const CredsListBucketItem({
+    required this.code,
+    required this.label,
+  });
+
+  factory CredsListBucketItem.fromJson(Map<String, dynamic> json) {
+    return CredsListBucketItem(
+      code: (json['code'] ?? '').toString(),
+      label: (json['label'] ?? '').toString(),
+    );
+  }
+}
+
+/// Visita registrada devuelta por `/v1/visits` (`VisitItemDto`).
+class CredsVisitItem {
+  final String id;
+  final String placeId;
+  final OnboardingPlace place;
+  final String sentiment;
+  final String listCode;
+  final double? score;
+
+  const CredsVisitItem({
+    required this.id,
+    required this.placeId,
+    required this.place,
+    required this.sentiment,
+    required this.listCode,
+    this.score,
+  });
+
+  factory CredsVisitItem.fromJson(Map<String, dynamic> json) {
+    final placeMap = json['place'] is Map<String, dynamic>
+        ? json['place'] as Map<String, dynamic>
+        : <String, dynamic>{
+            'id': json['placeId'] ?? '',
+            'name': 'Place',
+            'subtitle': '',
+            'activitiesLabel': '',
+          };
+    return CredsVisitItem(
+      id: (json['id'] ?? '').toString(),
+      placeId: (json['placeId'] ?? '').toString(),
+      place: OnboardingPlace.fromDuelCardJson(placeMap),
+      sentiment: (json['sentiment'] ?? 'loved_it').toString(),
+      listCode: (json['listCode'] ?? 'gym').toString(),
+      score: (json['score'] as num?)?.toDouble(),
+    );
+  }
+}
+
+/// Par candidato para duelo Versus tras crear visita (`VersusPairDto`).
+class CredsVersusPair {
+  final int comparisonIndex;
+  final int totalComparisons;
+  final OnboardingPlace placeA;
+  final OnboardingPlace placeB;
+
+  const CredsVersusPair({
+    required this.comparisonIndex,
+    required this.totalComparisons,
+    required this.placeA,
+    required this.placeB,
+  });
+
+  factory CredsVersusPair.fromJson(Map<String, dynamic> json) {
+    final aMap = json['placeA'] is Map<String, dynamic>
+        ? json['placeA'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final bMap = json['placeB'] is Map<String, dynamic>
+        ? json['placeB'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    return CredsVersusPair(
+      comparisonIndex: (json['comparisonIndex'] as num?)?.toInt() ?? 1,
+      totalComparisons: (json['totalComparisons'] as num?)?.toInt() ?? 1,
+      placeA: OnboardingPlace.fromDuelCardJson(aMap),
+      placeB: OnboardingPlace.fromDuelCardJson(bMap),
+    );
+  }
+}
+
+/// Respuesta de `POST /v1/visits` (`CreateVisitResponseDto`).
+class CredsCreateVisitResponse {
+  final CredsVisitItem visit;
+  final List<CredsVersusPair> versusPairs;
+
+  const CredsCreateVisitResponse({
+    required this.visit,
+    required this.versusPairs,
+  });
+
+  factory CredsCreateVisitResponse.fromJson(Map<String, dynamic> json) {
+    final visitMap = json['visit'] is Map<String, dynamic>
+        ? json['visit'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final rawPairs = json['versusPairs'];
+    final pairs = rawPairs is List
+        ? rawPairs
+            .whereType<Map<String, dynamic>>()
+            .map(CredsVersusPair.fromJson)
+            .toList()
+        : const <CredsVersusPair>[];
+    return CredsCreateVisitResponse(
+      visit: CredsVisitItem.fromJson(visitMap),
+      versusPairs: pairs,
+    );
+  }
+}
+
+/// Lugar guardado en favoritos (`FavoriteItemDto`).
+class CredsFavoriteItem {
+  final String id;
+  final String placeId;
+  final OnboardingPlace place;
+  final String listCode;
+  final List<String> tagCodes;
+  final String? notes;
+  final DateTime? createdAt;
+
+  const CredsFavoriteItem({
+    required this.id,
+    required this.placeId,
+    required this.place,
+    required this.listCode,
+    required this.tagCodes,
+    this.notes,
+    this.createdAt,
+  });
+
+  factory CredsFavoriteItem.fromJson(Map<String, dynamic> json) {
+    final placeMap = json['place'] is Map<String, dynamic>
+        ? json['place'] as Map<String, dynamic>
+        : <String, dynamic>{
+            'id': json['placeId'] ?? '',
+            'name': 'Saved place',
+            'subtitle': '',
+            'activitiesLabel': '',
+          };
+    final rawTags = json['tagCodes'];
+    return CredsFavoriteItem(
+      id: (json['id'] ?? '').toString(),
+      placeId: (json['placeId'] ?? '').toString(),
+      place: OnboardingPlace.fromDuelCardJson(placeMap),
+      listCode: (json['listCode'] ?? 'favorites').toString(),
+      tagCodes: rawTags is List
+          ? rawTags.map((e) => e.toString()).toList()
+          : const <String>[],
+      notes: json['notes'] as String?,
+      createdAt: DateTime.tryParse((json['createdAt'] ?? '').toString()),
+    );
+  }
+}
+
+/// Respuesta de `POST / DELETE /v1/users/{targetUserId}/follow` (`FollowActionResponseDto`).
+class CredsFollowActionResponse {
+  final String targetUserId;
+  final bool isFollowing;
+  final int followingCount;
+
+  const CredsFollowActionResponse({
+    required this.targetUserId,
+    required this.isFollowing,
+    required this.followingCount,
+  });
+
+  factory CredsFollowActionResponse.fromJson(Map<String, dynamic> json) {
+    return CredsFollowActionResponse(
+      targetUserId: (json['targetUserId'] ?? '').toString(),
+      isFollowing: json['isFollowing'] == true,
+      followingCount: (json['followingCount'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+/// Local cercano con coordenadas GPS devuelto por `GET /v1/places/nearby` (`NearbyPlaceItemDto`).
+class CredsNearbyPlaceItem {
+  final OnboardingPlace place;
+  final double latitude;
+  final double longitude;
+  final String operatingStatus;
+  final int? distanceMeters;
+
+  const CredsNearbyPlaceItem({
+    required this.place,
+    required this.latitude,
+    required this.longitude,
+    required this.operatingStatus,
+    this.distanceMeters,
+  });
+
+  factory CredsNearbyPlaceItem.fromJson(Map<String, dynamic> json) {
+    return CredsNearbyPlaceItem(
+      place: OnboardingPlace.fromApiJson(json),
+      latitude: (json['latitude'] as num?)?.toDouble() ?? -12.0789,
+      longitude: (json['longitude'] as num?)?.toDouble() ?? -77.0502,
+      operatingStatus: (json['operatingStatus'] ?? 'open').toString(),
+      distanceMeters: (json['distanceMeters'] as num?)?.toInt(),
+    );
+  }
+}
+
+/// Evento deportivo cercano devuelto por `GET /v1/places/events/nearby`.
+class CredsNearbyEventItem {
+  final String id;
+  final String title;
+  final String category;
+  final String venueLabel;
+  final String scheduleLabel;
+  final double latitude;
+  final double longitude;
+  final int? distanceMeters;
+  final int attendeesCount;
+
+  const CredsNearbyEventItem({
+    required this.id,
+    required this.title,
+    required this.category,
+    required this.venueLabel,
+    required this.scheduleLabel,
+    required this.latitude,
+    required this.longitude,
+    this.distanceMeters,
+    this.attendeesCount = 18,
+  });
+
+  factory CredsNearbyEventItem.fromJson(Map<String, dynamic> json) {
+    final title = (json['title'] ?? json['name'] ?? 'Community workout')
+        .toString()
+        .trim();
+    final category = (json['category'] ?? 'Fitness').toString().trim();
+    final address = (json['address'] ?? json['placeName'] ?? '').toString().trim();
+    final locality = (json['locality'] ?? 'Jesús María').toString().trim();
+    final venue = [address, locality].where((s) => s.isNotEmpty).join(', ');
+    final startsAt = DateTime.tryParse(
+      (json['startsAt'] ?? json['startTime'] ?? '').toString(),
+    );
+    final schedule = startsAt != null
+        ? '${startsAt.day}/${startsAt.month} · ${startsAt.hour.toString().padLeft(2, '0')}:${startsAt.minute.toString().padLeft(2, '0')}'
+        : (json['scheduleLabel'] ?? 'Sat · 8:00 AM').toString();
+
+    return CredsNearbyEventItem(
+      id: (json['id'] ?? '').toString(),
+      title: title.isEmpty ? 'Community workout' : title,
+      category: category.isEmpty ? 'Fitness' : category,
+      venueLabel: venue.isEmpty ? 'Jesús María, Lima' : venue,
+      scheduleLabel: schedule,
+      latitude: (json['latitude'] as num?)?.toDouble() ?? -12.0789,
+      longitude: (json['longitude'] as num?)?.toDouble() ?? -77.0502,
+      distanceMeters: (json['distanceMeters'] as num?)?.toInt(),
+      attendeesCount: (json['attendeesCount'] as num?)?.toInt() ?? 18,
     );
   }
 }

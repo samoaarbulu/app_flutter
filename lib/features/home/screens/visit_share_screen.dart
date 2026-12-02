@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/services/media_service.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/app_rem.dart';
+import '../../../shared/widgets/app_rating_badge.dart';
+import '../../../shared/widgets/app_share_tray.dart';
 import '../../../shared/widgets/user_avatar.dart';
 
-/// Pantalla compartible tras registrar una visita (`03 Home/03 agregar visita/08 Versus/02.png`).
+/// Pantalla compartible tras registrar una visita (`03 Home/03 Agregar visita/09 Versus/02.png`).
 class VisitShareScreen extends StatelessWidget {
   final String userName;
   final String username;
@@ -39,31 +39,8 @@ class VisitShareScreen extends StatelessWidget {
   String get _visitLabel =>
       visitCount == 1 ? '1 visit' : '$visitCount visits';
 
-  void _handleShareTap(BuildContext context, String channel) {
-    HapticFeedback.selectionClick();
-    if (channel == 'Copy link') {
-      Clipboard.setData(
-        ClipboardData(
-          text:
-              '$userName rated $placeName (${rating.toStringAsFixed(1)}★) in $location',
-        ),
-      );
-      AppFeedback.showSuccess(context, 'Visit link copied');
-      return;
-    }
-    AppFeedback.showSuccess(context, 'Shared via $channel');
-  }
-
   @override
   Widget build(BuildContext context) {
-    const shareChannels = [
-      (label: 'Copy link', icon: Icons.link_rounded),
-      (label: 'WhatsApp', icon: Icons.chat_outlined),
-      (label: 'Instagram', icon: Icons.camera_alt_outlined),
-      (label: 'Messages', icon: Icons.sms_outlined),
-      (label: 'More', icon: Icons.ios_share_rounded),
-    ];
-
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -88,7 +65,6 @@ class VisitShareScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            // Área central gris suave con la tarjeta compartible de visita
             Expanded(
               child: Container(
                 width: double.infinity,
@@ -107,7 +83,6 @@ class VisitShareScreen extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Cabecera: Avatar + Nombre + @username + Badge ★ rating
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
@@ -146,35 +121,7 @@ class VisitShareScreen extends StatelessWidget {
                               ),
                             ),
                             SizedBox(width: 0.5.rem),
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 0.5.rem,
-                                vertical: 0.25.rem,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.inputSurface,
-                                borderRadius: BorderRadius.circular(8.0),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.star_rounded,
-                                    size: 14,
-                                    color: AppColors.iconSecondary,
-                                  ),
-                                  SizedBox(width: 0.25.rem),
-                                  Text(
-                                    rating.toStringAsFixed(1),
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 0.75.rem,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                            AppRatingBadge(rating: rating),
                           ],
                         ),
 
@@ -228,70 +175,11 @@ class VisitShareScreen extends StatelessWidget {
               ),
             ),
 
-            // Bandeja inferior: "Share to get more responses"
-            Container(
-              width: double.infinity,
-              color: AppColors.background,
-              padding: EdgeInsets.fromLTRB(1.0.rem, 1.25.rem, 1.0.rem, 1.5.rem),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Share to get more responses',
-                    style: GoogleFonts.poppins(
-                      fontSize: 0.9375.rem,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  SizedBox(height: 1.125.rem),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: shareChannels
-                        .map(
-                          (channel) => InkWell(
-                            onTap: () =>
-                                _handleShareTap(context, channel.label),
-                            borderRadius: BorderRadius.circular(12),
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 0.25.rem,
-                                vertical: 0.25.rem,
-                              ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 3.0.rem, // 48 px
-                                    height: 3.0.rem,
-                                    decoration: const BoxDecoration(
-                                      color: AppColors.badgeSurface,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      channel.icon,
-                                      size: 20,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                  SizedBox(height: 0.5.rem),
-                                  Text(
-                                    channel.label,
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 0.75.rem,
-                                      fontWeight: FontWeight.w500,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                ],
-              ),
+            AppShareTray(
+              title: 'Share to get more responses',
+              clipboardText:
+                  '$userName rated $placeName (${rating.toStringAsFixed(1)}★) in $location',
+              copiedMessage: 'Visit link copied',
             ),
           ],
         ),

@@ -1,8 +1,16 @@
 /// Modelo inmutable para las publicaciones del feed principal de Home (`03 Home/01.png`).
 class HomeFeedItem {
   final String id;
+
+  /// `'visit'`, `'favorite'` o `'recommendation'` (requerido por `/v1/feed/{targetType}/{targetId}/*`).
+  final String targetType;
+
+  /// UUID del lugar asociado en backend cuando existe (`place.id`).
+  final String? placeId;
+
   final String authorName;
   final String authorInitials;
+  final String? authorAvatarUrl;
   final String actionVerb;
   final String placeName;
   final double rating;
@@ -22,8 +30,11 @@ class HomeFeedItem {
 
   const HomeFeedItem({
     required this.id,
+    this.targetType = 'visit',
+    this.placeId,
     required this.authorName,
     required this.authorInitials,
+    this.authorAvatarUrl,
     this.actionVerb = 'gave creds to',
     required this.placeName,
     required this.rating,
@@ -42,7 +53,7 @@ class HomeFeedItem {
     this.favoriteNotes,
   });
 
-  /// Crea un [HomeFeedItem] a partir de `FeedItemDto` de `GET /v1/feed`.
+  /// Crea un [HomeFeedItem] a partir de `FeedItemDto` de `GET /v1/feed` o `POST /v1/recommendations`.
   factory HomeFeedItem.fromApiJson(Map<String, dynamic> json) {
     final author = json['author'] is Map<String, dynamic>
         ? json['author'] as Map<String, dynamic>
@@ -68,9 +79,14 @@ class HomeFeedItem {
         : const <String>[];
 
     final itemType = (json['itemType'] ?? '').toString();
+    final targetType = (json['targetType'] ?? 'visit').toString();
     final category = itemType == 'recommendation_request'
         ? 'Recommendations'
         : 'Following';
+
+    final rawPlaceId = (place?['id'] as String?)?.trim();
+    final placeId =
+        (rawPlaceId != null && rawPlaceId.isNotEmpty) ? rawPlaceId : null;
 
     final placeName = (place?['name'] as String?)?.trim();
     final headline = (json['headline'] as String?)?.trim();
@@ -102,10 +118,17 @@ class HomeFeedItem {
         ? activities.join(', ')
         : (placeActivities ?? '');
 
+    final rawAvatar = author['avatarUrl'];
+    final avatarUrl =
+        rawAvatar is String && rawAvatar.trim().isNotEmpty ? rawAvatar : null;
+
     return HomeFeedItem(
       id: (json['id'] ?? '').toString(),
+      targetType: targetType,
+      placeId: placeId,
       authorName: (author['displayName'] ?? 'Creds User').toString(),
       authorInitials: (author['initials'] ?? 'CR').toString(),
+      authorAvatarUrl: avatarUrl,
       actionVerb: (json['actionVerb'] ?? 'rated').toString(),
       placeName: title,
       rating: (json['score'] as num?)?.toDouble() ?? 0.0,
@@ -146,14 +169,18 @@ class HomeFeedItem {
     bool? isLiked,
     bool? isBookmarked,
     int? likesCount,
+    int? commentsCount,
     String? favoriteList,
     List<String>? favoriteTags,
     String? favoriteNotes,
   }) {
     return HomeFeedItem(
       id: id,
+      targetType: targetType,
+      placeId: placeId,
       authorName: authorName,
       authorInitials: authorInitials,
+      authorAvatarUrl: authorAvatarUrl,
       actionVerb: actionVerb,
       placeName: placeName,
       rating: rating,
@@ -162,7 +189,7 @@ class HomeFeedItem {
       notes: notes,
       activitiesText: activitiesText,
       likesCount: likesCount ?? this.likesCount,
-      commentsCount: commentsCount,
+      commentsCount: commentsCount ?? this.commentsCount,
       timestampLabel: timestampLabel,
       category: category,
       isLiked: isLiked ?? this.isLiked,
@@ -176,6 +203,8 @@ class HomeFeedItem {
   static const List<HomeFeedItem> sampleItems = [
     HomeFeedItem(
       id: 'feed_1',
+      targetType: 'visit',
+      placeId: 'sample_atlas_fitness',
       authorName: 'Sofía Martínez',
       authorInitials: 'SM',
       placeName: 'Atlas Fitness',
@@ -192,6 +221,8 @@ class HomeFeedItem {
     ),
     HomeFeedItem(
       id: 'feed_2',
+      targetType: 'visit',
+      placeId: 'sample_gym_fitness',
       authorName: 'Luis Chacon',
       authorInitials: 'LC',
       placeName: 'Gym Fitness',
@@ -208,6 +239,8 @@ class HomeFeedItem {
     ),
     HomeFeedItem(
       id: 'feed_3',
+      targetType: 'visit',
+      placeId: 'sample_koa_studio',
       authorName: 'Valeria Gómez',
       authorInitials: 'VG',
       placeName: 'Koa Studio',

@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/services/media_service.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/app_rem.dart';
+import '../../../shared/widgets/app_share_tray.dart';
 import '../../../shared/widgets/user_avatar.dart';
 
 /// Pantalla de tarjeta compartible tras publicar una solicitud de recomendación
-/// (`03 Home/02 Recomendacion/02.png`).
+/// (`03 Home/02 Recomendacion/03.png`).
 class RecommendationShareScreen extends StatelessWidget {
   final String userName;
   final String username;
@@ -53,31 +52,8 @@ class RecommendationShareScreen extends StatelessWidget {
     return loc.isNotEmpty ? loc : head;
   }
 
-  void _handleShareTap(BuildContext context, String channel) {
-    HapticFeedback.selectionClick();
-    if (channel == 'Copy link') {
-      Clipboard.setData(
-        ClipboardData(
-          text:
-              '$_firstName is looking for recommendations: $_locationHeadline',
-        ),
-      );
-      AppFeedback.showSuccess(context, 'Recommendation link copied');
-      return;
-    }
-    AppFeedback.showSuccess(context, 'Shared via $channel');
-  }
-
   @override
   Widget build(BuildContext context) {
-    const shareChannels = [
-      (label: 'Copy link', icon: Icons.link_rounded),
-      (label: 'WhatsApp', icon: Icons.chat_outlined),
-      (label: 'Instagram', icon: Icons.camera_alt_outlined),
-      (label: 'Messages', icon: Icons.sms_outlined),
-      (label: 'More', icon: Icons.ios_share_rounded),
-    ];
-
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -114,7 +90,6 @@ class RecommendationShareScreen extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Cabecera con foto/iniciales, nombre y @username
                         Row(
                           children: [
                             UserAvatar(
@@ -202,73 +177,11 @@ class RecommendationShareScreen extends StatelessWidget {
               ),
             ),
 
-            // Bandeja inferior de opciones para compartir
-            Container(
-              width: double.infinity,
-              color: AppColors.background,
-              padding: EdgeInsets.fromLTRB(
-                1.0.rem,
-                1.125.rem,
-                1.0.rem,
-                1.25.rem,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Share to get more responses',
-                    style: GoogleFonts.poppins(
-                      fontSize: 0.9375.rem,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  SizedBox(height: 1.0.rem),
-                  SizedBox(
-                    height: 5.0.rem,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      physics: const BouncingScrollPhysics(),
-                      padding: EdgeInsets.symmetric(horizontal: 0.5.rem),
-                      itemCount: shareChannels.length,
-                      separatorBuilder: (_, _) => SizedBox(width: 1.0.rem),
-                      itemBuilder: (context, index) {
-                        final channel = shareChannels[index];
-                        return GestureDetector(
-                          onTap: () => _handleShareTap(context, channel.label),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 3.125.rem, // 50 px
-                                height: 3.125.rem,
-                                decoration: const BoxDecoration(
-                                  color: AppColors.badgeSurface,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  channel.icon,
-                                  size: 22,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                              SizedBox(height: 0.375.rem),
-                              Text(
-                                channel.label,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 0.75.rem,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
+            AppShareTray(
+              title: 'Share your post',
+              clipboardText:
+                  '$_firstName is looking for recommendations: $_locationHeadline',
+              copiedMessage: 'Recommendation link copied',
             ),
           ],
         ),

@@ -41,7 +41,7 @@ void main() {
       // Bottom navigation bar (5 tabs)
       expect(find.text('Home'), findsOneWidget);
       expect(find.text('My lists'), findsOneWidget);
-      expect(find.text('Log'), findsOneWidget);
+      expect(find.text('Explore'), findsOneWidget);
       expect(find.text('Community'), findsOneWidget);
       expect(find.text('Profile'), findsOneWidget);
     });
@@ -101,10 +101,23 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('25'), findsOneWidget);
 
-      // Cambiar a tab Profile
+      // Cambiar a tab Profile (07 Mi perfil)
       await tester.tap(find.text('Profile'));
       await tester.pumpAndSettle();
-      expect(find.text('Sign out'), findsOneWidget);
+      expect(find.text('My profile'), findsOneWidget);
+      expect(find.text('Edit profile'), findsOneWidget);
+      expect(find.text('Share profile'), findsOneWidget);
+
+      // Abrir Settings desde el ícono de menú y verificar opción Log out
+      await tester.tap(find.byIcon(Icons.menu_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('Settings'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Log out'),
+        200.0,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('Log out'), findsOneWidget);
     });
 
     testWidgets(
@@ -184,9 +197,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Atlas Fitness'), findsWidgets);
+      expect(find.text('Add to:'), findsOneWidget);
       expect(find.text('How was it?'), findsOneWidget);
-      expect(find.text('Loved it'), findsOneWidget);
-      expect(find.text('Which list would you add it to?'), findsOneWidget);
+      expect(find.text('Loved it!'), findsOneWidget);
+      expect(find.text('it was fine.'), findsOneWidget);
+      expect(find.text('Not for me'), findsOneWidget);
 
       // 2. Ir a Add tags -> seleccionar Atmosphere -> Done
       await tester.ensureVisible(find.text('Add tags'));
@@ -257,14 +272,12 @@ void main() {
       await tester.tap(firstBookmark);
       await tester.pumpAndSettle();
 
-      expect(find.text('Which list would you add it to?'), findsOneWidget);
+      expect(find.text('Add to:'), findsOneWidget);
       expect(find.text('Favorites'), findsOneWidget);
       expect(find.text('Add notes'), findsOneWidget);
       expect(find.text('Save'), findsOneWidget);
 
       // 2. Cambiar lista a "Want to try"
-      await tester.tap(find.text('Which list would you add it to?'));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Want to try'));
       await tester.pumpAndSettle();
       expect(find.text('Want to try'), findsOneWidget);
@@ -290,8 +303,8 @@ void main() {
       // 5. Verificar en la pestaña "My lists" que aparece el favorito guardado
       await tester.tap(find.text('My lists'));
       await tester.pumpAndSettle();
-      expect(find.text('Saved favorites'), findsOneWidget);
-      expect(find.text('Want to try'), findsOneWidget);
+      expect(find.text('Favorites'), findsOneWidget);
+      expect(find.textContaining('Want to try'), findsWidgets);
 
       // 6. Volver a Home y tocar el bookmark relleno para mostrar/quitar el favorito
       await tester.tap(find.text('Home'));
@@ -308,6 +321,163 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Atlas Fitness removed from favorites'), findsOneWidget);
       expect(find.byIcon(Icons.bookmark_rounded), findsNothing);
+    });
+
+    testWidgets(
+        'Place Detail (06) and Profile Club Wizard (07) flows work end-to-end',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: HomeScreen(),
+        ),
+      );
+
+      // 1. Tocar publicación en Home para abrir 06 PlaceDetailScreen
+      await tester.tap(
+        find.text('Sofía Martínez gave creds to Atlas Fitness'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Overall rating'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Similar places'),
+        250.0,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Similar places'), findsOneWidget);
+
+      // 2. Abrir menú '•••' -> ReportPlaceSheet -> enviar reporte -> diálogo de gracias
+      await tester.tap(find.byIcon(Icons.more_horiz_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('What should we review?'), findsOneWidget);
+      await tester.ensureVisible(find.text('Report'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Report'));
+      await tester.pumpAndSettle();
+      expect(find.text('Thanks for the heads-up'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
+
+      // 3. Volver a Home, ir a Profile -> Settings -> Create my club (3 pasos)
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Profile'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Monthly summary'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your most visited area'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.menu_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Create my club'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('STEP 1 OF 3'), findsOneWidget);
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.text('STEP 2 OF 3'), findsOneWidget);
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.text('STEP 3 OF 3'), findsOneWidget);
+      await tester.tap(find.text('Accept and create club'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Your club is ready!'), findsOneWidget);
+    });
+
+    testWidgets(
+        'Explore (05), My lists + Guides (08/06) and Clubs + Add Event (09/13) flows work end-to-end',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: HomeScreen(),
+        ),
+      );
+
+      // 1. Ir a Explore (05 Exploracion con mapas)
+      await tester.tap(find.text('Explore'));
+      await tester.pumpAndSettle();
+      expect(find.text('EXPLORE'), findsOneWidget);
+      expect(find.text('Nearby places'), findsOneWidget);
+
+      // Seleccionar filtro Events y verificar tarjeta flotante de evento
+      await tester.tap(find.text('Events'));
+      await tester.pumpAndSettle();
+      expect(find.text('Outdoor yoga'), findsWidgets);
+      expect(find.text('Register'), findsOneWidget);
+
+      // Abrir buscador de Explore (03–05.png) y regresar
+      expect(find.text('Search for places or friends'), findsOneWidget);
+      await tester.tap(find.byType(TextField).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Suggestions to explore'), findsOneWidget);
+      await tester.tap(find.text('Friends'));
+      await tester.pumpAndSettle();
+      expect(find.text('People you may know'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
+
+      // 2. Ir a My lists (08 Mi lista) -> probar Sort by sheet y crear una Guía (06 Guias)
+      await tester.tap(find.text('My lists'));
+      await tester.pumpAndSettle();
+      expect(find.text('6 places visited'), findsOneWidget);
+
+      await tester.tap(find.text('Sort by: Highest rated'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose how to browse your list.'), findsOneWidget);
+      await tester.tap(find.text('Lowest rated'));
+      await tester.pump();
+      await tester.tap(find.text('Apply sorting'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sort by: Lowest rated'), findsOneWidget);
+
+      await tester.tap(find.text('Guides'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+ Create a guide'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('STEP 1 OF 2'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).first, 'Lima Reformer Top');
+      await tester.pump();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.text('STEP 2 OF 2'), findsOneWidget);
+      await tester.tap(find.text('Create guide'));
+      await tester.pumpAndSettle();
+      expect(find.text('Guide created'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('Lima Reformer Top'), findsOneWidget);
+
+      // 3. Ir a Community / Clubs (09 Mis clubes) -> My Clubs -> View club -> + Add event (4 pasos)
+      await tester.tap(find.text('Community'));
+      await tester.pumpAndSettle();
+      expect(find.text('Clubs'), findsOneWidget);
+      expect(find.text('Pause and Movement'), findsOneWidget);
+
+      await tester.tap(find.text('My Clubs'));
+      await tester.pumpAndSettle();
+      expect(find.text('Creds on the Move'), findsOneWidget);
+      await tester.tap(find.text('View club'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('+ Add event'));
+      await tester.pumpAndSettle();
+      expect(find.text('STEP 1 OF 4'), findsOneWidget);
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.text('STEP 2 OF 4'), findsOneWidget);
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.text('STEP 3 OF 4'), findsOneWidget);
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.text('STEP 4 OF 4'), findsOneWidget);
+      await tester.tap(find.text('Register an event'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Event created!'), findsOneWidget);
     });
   });
 }

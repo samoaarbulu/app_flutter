@@ -154,7 +154,7 @@ void main() {
     );
     expect(find.text('Username'), findsOneWidget);
     expect(find.text('Mobile number'), findsOneWidget);
-    expect(find.text('+52'), findsOneWidget);
+    expect(find.text('+1'), findsOneWidget);
     expect(
       find.text('Your number will not appear on your profile.'),
       findsOneWidget,

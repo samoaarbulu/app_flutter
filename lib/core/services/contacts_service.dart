@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:flutter_contacts/flutter_contacts.dart';
+import 'package:permission_handler/permission_handler.dart' as perm;
 
 import 'creds_api_service.dart';
 
@@ -24,6 +25,31 @@ class ContactsService {
     if (kIsWeb) return false;
     try {
       return await FlutterContacts.requestPermission(readonly: true);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Verifica sin abrir diálogos si el permiso de contactos ya está otorgado.
+  Future<bool> hasPermission() async {
+    if (WidgetsBinding.instance.runtimeType
+        .toString()
+        .contains('TestWidgetsFlutterBinding')) {
+      return true;
+    }
+    if (kIsWeb) return false;
+    try {
+      return await perm.Permission.contacts.isGranted;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Abre los Ajustes de la app en iOS/Android para habilitar contactos.
+  Future<bool> openSettings() async {
+    if (kIsWeb) return false;
+    try {
+      return await perm.openAppSettings();
     } catch (_) {
       return false;
     }

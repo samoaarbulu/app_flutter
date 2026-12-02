@@ -1,3 +1,5 @@
+import 'dart:ui' show Locale;
+
 /// Modelo inmutable de país y prefijo telefónico internacional.
 class CountryCode {
   final String name;
@@ -29,37 +31,65 @@ class CountryCode {
 /// Utiliza emojis Unicode de banderas nativas (Apple Color Emoji en iOS)
 /// para un renderizado vectorial instantáneo sin requerir assets de red o paquetes pesados.
 abstract final class CountryCodes {
-  /// País por defecto del diseño oficial de Figma: México (+52)
+  /// País por defecto (Miami / US): United States (+1)
   static const CountryCode defaultCountry = CountryCode(
-    name: 'México',
-    flag: '🇲🇽',
-    dialCode: '+52',
-    code: 'MX',
+    name: 'United States',
+    flag: '🇺🇸',
+    dialCode: '+1',
+    code: 'US',
   );
 
+  /// Lista en inglés ordenada alfabéticamente (A–Z).
   static const List<CountryCode> all = [
-    CountryCode(name: 'México', flag: '🇲🇽', dialCode: '+52', code: 'MX'),
-    CountryCode(name: 'Estados Unidos', flag: '🇺🇸', dialCode: '+1', code: 'US'),
-    CountryCode(name: 'Canadá', flag: '🇨🇦', dialCode: '+1', code: 'CA'),
-    CountryCode(name: 'España', flag: '🇪🇸', dialCode: '+34', code: 'ES'),
-    CountryCode(name: 'Colombia', flag: '🇨🇴', dialCode: '+57', code: 'CO'),
     CountryCode(name: 'Argentina', flag: '🇦🇷', dialCode: '+54', code: 'AR'),
-    CountryCode(name: 'Perú', flag: '🇵🇪', dialCode: '+51', code: 'PE'),
-    CountryCode(name: 'Chile', flag: '🇨🇱', dialCode: '+56', code: 'CL'),
-    CountryCode(name: 'Brasil', flag: '🇧🇷', dialCode: '+55', code: 'BR'),
-    CountryCode(name: 'Ecuador', flag: '🇪🇨', dialCode: '+593', code: 'EC'),
-    CountryCode(name: 'Guatemala', flag: '🇬🇹', dialCode: '+502', code: 'GT'),
-    CountryCode(name: 'Costa Rica', flag: '🇨🇷', dialCode: '+506', code: 'CR'),
-    CountryCode(name: 'Panamá', flag: '🇵🇦', dialCode: '+507', code: 'PA'),
-    CountryCode(name: 'Rep. Dominicana', flag: '🇩🇴', dialCode: '+1', code: 'DO'),
-    CountryCode(name: 'Uruguay', flag: '🇺🇾', dialCode: '+598', code: 'UY'),
     CountryCode(name: 'Bolivia', flag: '🇧🇴', dialCode: '+591', code: 'BO'),
+    CountryCode(name: 'Brazil', flag: '🇧🇷', dialCode: '+55', code: 'BR'),
+    CountryCode(name: 'Canada', flag: '🇨🇦', dialCode: '+1', code: 'CA'),
+    CountryCode(name: 'Chile', flag: '🇨🇱', dialCode: '+56', code: 'CL'),
+    CountryCode(name: 'Colombia', flag: '🇨🇴', dialCode: '+57', code: 'CO'),
+    CountryCode(name: 'Costa Rica', flag: '🇨🇷', dialCode: '+506', code: 'CR'),
+    CountryCode(
+      name: 'Dominican Republic',
+      flag: '🇩🇴',
+      dialCode: '+1',
+      code: 'DO',
+    ),
+    CountryCode(name: 'Ecuador', flag: '🇪🇨', dialCode: '+593', code: 'EC'),
+    CountryCode(name: 'France', flag: '🇫🇷', dialCode: '+33', code: 'FR'),
+    CountryCode(name: 'Germany', flag: '🇩🇪', dialCode: '+49', code: 'DE'),
+    CountryCode(name: 'Guatemala', flag: '🇬🇹', dialCode: '+502', code: 'GT'),
+    CountryCode(name: 'Italy', flag: '🇮🇹', dialCode: '+39', code: 'IT'),
+    CountryCode(name: 'Mexico', flag: '🇲🇽', dialCode: '+52', code: 'MX'),
+    CountryCode(name: 'Panama', flag: '🇵🇦', dialCode: '+507', code: 'PA'),
     CountryCode(name: 'Paraguay', flag: '🇵🇾', dialCode: '+595', code: 'PY'),
+    CountryCode(name: 'Peru', flag: '🇵🇪', dialCode: '+51', code: 'PE'),
+    CountryCode(name: 'Spain', flag: '🇪🇸', dialCode: '+34', code: 'ES'),
+    CountryCode(
+      name: 'United Kingdom',
+      flag: '🇬🇧',
+      dialCode: '+44',
+      code: 'GB',
+    ),
+    CountryCode(
+      name: 'United States',
+      flag: '🇺🇸',
+      dialCode: '+1',
+      code: 'US',
+    ),
+    CountryCode(name: 'Uruguay', flag: '🇺🇾', dialCode: '+598', code: 'UY'),
     CountryCode(name: 'Venezuela', flag: '🇻🇪', dialCode: '+58', code: 'VE'),
-    CountryCode(name: 'Reino Unido', flag: '🇬🇧', dialCode: '+44', code: 'GB'),
-    CountryCode(name: 'Francia', flag: '🇫🇷', dialCode: '+33', code: 'FR'),
-    CountryCode(name: 'Alemania', flag: '🇩🇪', dialCode: '+49', code: 'DE'),
-    CountryCode(name: 'Italia', flag: '🇮🇹', dialCode: '+39', code: 'IT'),
   ];
+
+  /// Resuelve el país inicial a partir del `Locale` del dispositivo,
+  /// usando [defaultCountry] (+1) como respaldo.
+  static CountryCode fromDeviceLocale(Locale? locale) {
+    final iso = locale?.countryCode?.trim().toUpperCase();
+    if (iso != null && iso.isNotEmpty) {
+      for (final country in all) {
+        if (country.code == iso) return country;
+      }
+    }
+    return defaultCountry;
+  }
 }
 

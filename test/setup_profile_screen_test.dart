@@ -81,25 +81,30 @@ void main() {
         ),
       );
 
-      // Verifica prefijo por defecto México (+52)
-      expect(find.text('+52'), findsOneWidget);
-      expect(find.text('🇲🇽'), findsOneWidget);
+      // Verifica prefijo por defecto United States (+1)
+      expect(find.text('+1'), findsOneWidget);
+      expect(find.text('🇺🇸'), findsOneWidget);
 
       // Abrir el CountryPickerBottomSheet mediante el trigger
       await tester.tap(find.byKey(const Key('country_picker_trigger')));
       await tester.pumpAndSettle();
 
-      // Verifica el modal con la lista de países
+      // Verifica el modal con la lista de países en inglés y ordenada A-Z
       expect(find.text('Select country'), findsOneWidget);
-      expect(find.text('Estados Unidos'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Mexico'),
+        200.0,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('Mexico'), findsOneWidget);
 
-      // Seleccionar Estados Unidos (+1)
-      await tester.tap(find.text('Estados Unidos'));
+      // Seleccionar Mexico (+52)
+      await tester.tap(find.text('Mexico'));
       await tester.pumpAndSettle();
 
-      // Ahora el prefijo debe ser +1 con bandera de EEUU
-      expect(find.text('+1'), findsOneWidget);
-      expect(find.text('🇺🇸'), findsOneWidget);
+      // Ahora el prefijo debe ser +52 con bandera de México
+      expect(find.text('+52'), findsOneWidget);
+      expect(find.text('🇲🇽'), findsOneWidget);
 
       // Intentar ingresar letras en el teléfono: FilteringTextInputFormatter las bloquea
       final phoneField = find.widgetWithText(AppTextField, 'Mobile number');

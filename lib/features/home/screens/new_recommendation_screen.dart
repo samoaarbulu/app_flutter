@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/services/creds_api_service.dart';
 import '../../../core/services/media_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/app_rem.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_header.dart';
+import '../../../shared/widgets/app_single_select_sheet.dart';
+import '../../../shared/widgets/app_surface_field.dart';
 import '../../../shared/widgets/user_avatar.dart';
 import '../models/home_feed_item.dart';
 import 'recommendation_share_screen.dart';
@@ -36,15 +40,29 @@ class NewRecommendationScreen extends StatefulWidget {
 }
 
 class _NewRecommendationScreenState extends State<NewRecommendationScreen> {
-  static const List<String> _activityOptions = [
+  static const List<String> _fallbackActivityOptions = [
     'Pilates',
-    'Gimnasio',
-    'Box',
-    'Running',
     'Strength training',
-    'Yoga',
     'HIIT',
+    'Yoga',
+    'Running',
+    'Walking',
+    'Dance',
+    'Padel',
+    'Tennis',
+    'Boxing',
+    'Meditation',
+    'Breathwork',
+    'Soundbath',
+    'Ice plunge',
+    'Sauna',
+    'Golf',
+    'Barre',
     'Cycling',
+    'Bootcamp',
+    'CrossFit',
+    'Martial arts',
+    'Recovery',
   ];
 
   static const List<String> _suggestedLocations = [
@@ -57,8 +75,31 @@ class _NewRecommendationScreenState extends State<NewRecommendationScreen> {
   ];
 
   final TextEditingController _detailsController = TextEditingController();
+  List<String> _activityOptions = List<String>.from(_fallbackActivityOptions);
   String? _selectedActivity;
   String? _selectedLocation;
+  bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadActivitiesCatalog();
+  }
+
+  Future<void> _loadActivitiesCatalog() async {
+    try {
+      final catalog = await CredsApiService.instance.getActivitiesCatalog();
+      if (!mounted || catalog.isEmpty) return;
+      final labels = catalog
+          .map((item) => item.label.trim())
+          .where((label) => label.isNotEmpty)
+          .toList();
+      if (labels.isEmpty) return;
+      setState(() => _activityOptions = labels);
+    } on CredsApiException {
+      // Mantiene respaldo offline de las 22 disciplinas oficiales.
+    }
+  }
 
   @override
   void dispose() {
@@ -66,149 +107,15 @@ class _NewRecommendationScreenState extends State<NewRecommendationScreen> {
     super.dispose();
   }
 
-  bool get _canPost => _selectedActivity != null;
+  bool get _canPost => _selectedActivity != null && !_isSubmitting;
 
   Future<void> _pickActivity() async {
-    String? tempSelected = _selectedActivity ?? _activityOptions.first;
-    final chosen = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.background,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (ctx, setSheetState) {
-            return SafeArea(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  1.5.rem,
-                  0.75.rem,
-                  1.5.rem,
-                  1.25.rem,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 2.5.rem,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: AppColors.border,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: 0.75.rem),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: IconButton(
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        icon: const Icon(
-                          Icons.close_rounded,
-                          color: AppColors.textPrimary,
-                          size: 22,
-                        ),
-                        onPressed: () => Navigator.of(sheetContext).pop(),
-                      ),
-                    ),
-                    Text(
-                      'Select activity',
-                      style: GoogleFonts.poppins(
-                        fontSize: 1.25.rem,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    SizedBox(height: 1.0.rem),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxHeight: MediaQuery.of(ctx).size.height * 0.42,
-                      ),
-                      child: ListView.separated(
-                        shrinkWrap: true,
-                        itemCount: _activityOptions.length,
-                        separatorBuilder: (_, _) => SizedBox(height: 0.625.rem),
-                        itemBuilder: (_, index) {
-                          final activity = _activityOptions[index];
-                          final isSelected = tempSelected == activity;
-                          return InkWell(
-                            borderRadius: BorderRadius.circular(14.0),
-                            onTap: () =>
-                                setSheetState(() => tempSelected = activity),
-                            child: Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 1.0.rem,
-                                vertical: 0.9375.rem,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? AppColors.inputSurface
-                                    : AppColors.surface,
-                                borderRadius: BorderRadius.circular(14.0),
-                                border: Border.all(
-                                  color: AppColors.border,
-                                  width: 1.0,
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      activity,
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 0.9375.rem,
-                                        fontWeight: isSelected
-                                            ? FontWeight.w600
-                                            : FontWeight.w400,
-                                        color: AppColors.textPrimary,
-                                      ),
-                                    ),
-                                  ),
-                                  if (isSelected)
-                                    const Icon(
-                                      Icons.check_rounded,
-                                      size: 20,
-                                      color: AppColors.textSecondary,
-                                    )
-                                  else
-                                    Container(
-                                      width: 20,
-                                      height: 20,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: AppColors.border,
-                                          width: 1.5,
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    SizedBox(height: 1.25.rem),
-                    AppButton(
-                      text: 'Apply',
-                      variant: AppButtonVariant.primary,
-                      onPressed: tempSelected != null
-                          ? () => Navigator.of(sheetContext).pop(tempSelected)
-                          : null,
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+    final chosen = await AppSingleSelectSheet.show(
+      context,
+      title: 'Select activity',
+      options: _activityOptions,
+      initialValue: _selectedActivity ?? _activityOptions.first,
+      confirmText: 'Apply',
     );
 
     if (chosen != null && mounted) {
@@ -289,15 +196,16 @@ class _NewRecommendationScreenState extends State<NewRecommendationScreen> {
     }
   }
 
-  void _handlePost() {
+  Future<void> _handlePost() async {
     if (!_canPost) return;
 
     final activity = _selectedActivity!;
     final details = _detailsController.text.trim();
     final location = _selectedLocation ?? 'Lima, Peru';
 
-    final createdItem = HomeFeedItem(
+    HomeFeedItem createdItem = HomeFeedItem(
       id: 'rec_${DateTime.now().millisecondsSinceEpoch}',
+      targetType: 'recommendation',
       authorName: widget.userName,
       authorInitials: widget.initials,
       actionVerb: 'asked about',
@@ -314,6 +222,26 @@ class _NewRecommendationScreenState extends State<NewRecommendationScreen> {
       timestampLabel: 'Just now',
       category: 'Recommendations',
     );
+
+    if (CredsApiService.instance.hasSession) {
+      setState(() => _isSubmitting = true);
+      try {
+        createdItem = await CredsApiService.instance.createRecommendation(
+          headline: activity,
+          locationLabel: location,
+          details: details,
+        );
+      } on CredsApiException catch (e) {
+        if (!mounted) return;
+        setState(() => _isSubmitting = false);
+        if (!e.isNetworkOrOfflineError) {
+          AppFeedback.showError(context, e.message);
+          return;
+        }
+      }
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+    }
 
     widget.onPosted?.call(createdItem);
 
@@ -480,59 +408,14 @@ class _NewRecommendationScreenState extends State<NewRecommendationScreen> {
                     SizedBox(height: 1.5.rem),
 
                     // Anything specific? | Optional
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Anything specific?',
-                          style: GoogleFonts.poppins(
-                            fontSize: 0.8125.rem,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        Text(
-                          'Optional',
-                          style: GoogleFonts.poppins(
-                            fontSize: 0.8125.rem,
-                            fontWeight: FontWeight.w400,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 0.5.rem),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.inputSurface,
-                        borderRadius: BorderRadius.circular(14.0),
-                      ),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 1.0.rem,
-                        vertical: 0.25.rem,
-                      ),
-                      child: TextField(
-                        controller: _detailsController,
-                        maxLines: 3,
-                        minLines: 1,
-                        textCapitalization: TextCapitalization.sentences,
-                        style: GoogleFonts.poppins(
-                          fontSize: 0.9375.rem,
-                          color: AppColors.textPrimary,
-                          height: 1.45,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: 'Add more details',
-                          hintStyle: GoogleFonts.poppins(
-                            fontSize: 0.9375.rem,
-                            color: AppColors.textMuted,
-                          ),
-                          border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(
-                            vertical: 0.6875.rem,
-                          ),
-                        ),
-                      ),
+                    AppSurfaceField(
+                      label: 'Anything specific?',
+                      trailingLabel: 'Optional',
+                      controller: _detailsController,
+                      hintText: 'Add more details',
+                      maxLines: 3,
+                      minLines: 1,
+                      textCapitalization: TextCapitalization.sentences,
                     ),
                   ],
                 ),
@@ -549,6 +432,7 @@ class _NewRecommendationScreenState extends State<NewRecommendationScreen> {
               child: AppButton(
                 text: 'Post',
                 variant: AppButtonVariant.primary,
+                isLoading: _isSubmitting,
                 onPressed: _canPost ? _handlePost : null,
               ),
             ),

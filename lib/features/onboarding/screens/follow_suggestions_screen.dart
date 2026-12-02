@@ -11,7 +11,7 @@ import '../../../core/utils/app_rem.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_header.dart';
 import '../../../shared/widgets/app_link_button.dart';
-import '../../../shared/widgets/user_avatar.dart';
+import '../../../shared/widgets/app_user_action_tile.dart';
 import '../../home/screens/home_screen.dart';
 
 class _SuggestedPerson {
@@ -46,7 +46,8 @@ class FollowSuggestionsScreen extends StatefulWidget {
       _FollowSuggestionsScreenState();
 }
 
-class _FollowSuggestionsScreenState extends State<FollowSuggestionsScreen> {
+class _FollowSuggestionsScreenState extends State<FollowSuggestionsScreen>
+    with WidgetsBindingObserver {
   static const List<_SuggestedPerson> _fallbackPeople = [
     _SuggestedPerson(
       id: 'p1',
@@ -77,16 +78,46 @@ class _FollowSuggestionsScreenState extends State<FollowSuggestionsScreen> {
   bool _isLoadingSuggestions = false;
   bool _isSyncingContacts = false;
   bool _isSubmitting = false;
+  late bool _contactsEnabled;
+  bool _permissionBlocked = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _contactsEnabled = widget.contactsEnabled;
     if (CredsApiService.instance.hasSession) {
       _loadSuggestions();
     } else {
       _people = _fallbackPeople;
       _followingIds.addAll({'p1', 'p2'});
     }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _selectedTab == 1 &&
+        _permissionBlocked &&
+        !_isSyncingContacts) {
+      _recheckPermissionAfterSettings();
+    }
+  }
+
+  Future<void> _recheckPermissionAfterSettings() async {
+    final granted = await ContactsService.instance.hasPermission();
+    if (!mounted || !granted) return;
+    setState(() {
+      _contactsEnabled = true;
+      _permissionBlocked = false;
+    });
+    await _syncContacts();
   }
 
   Future<void> _loadSuggestions() async {
@@ -171,6 +202,43 @@ class _FollowSuggestionsScreenState extends State<FollowSuggestionsScreen> {
     }
   }
 
+  Future<void> _onInviteContactsTabTap() async {
+    setState(() => _selectedTab = 1);
+    if (_invitableContacts.isEmpty && !_isSyncingContacts) {
+      await _syncContacts();
+    }
+  }
+
+  Future<void> _shareInviteLink() async {
+    if (!CredsApiService.instance.hasSession) {
+      AppFeedback.show(context, 'Invite link requires an active session.');
+      return;
+    }
+
+    setState(() => _isSyncingContacts = true);
+    try {
+      if (_shareMessage.isEmpty) {
+        final link = await CredsApiService.instance.getInviteLink();
+        _shareMessage = link.shareMessage;
+      }
+      if (!mounted) return;
+      try {
+        await Share.share(_shareMessage, subject: 'Join me on Creds');
+      } catch (_) {
+        await Clipboard.setData(ClipboardData(text: _shareMessage));
+        if (!mounted) return;
+        AppFeedback.showSuccess(
+          context,
+          'Invite link copied! Share it with your friends.',
+        );
+      }
+    } on CredsApiException catch (e) {
+      if (mounted) AppFeedback.showError(context, e.message);
+    } finally {
+      if (mounted) setState(() => _isSyncingContacts = false);
+    }
+  }
+
   Future<void> _syncContacts() async {
     if (_isSyncingContacts) return;
 
@@ -180,37 +248,44 @@ class _FollowSuggestionsScreenState extends State<FollowSuggestionsScreen> {
     }
 
     if (!ContactsService.instance.isSupportedOnPlatform) {
-      setState(() => _isSyncingContacts = true);
-      try {
-        if (_shareMessage.isEmpty) {
-          final link = await CredsApiService.instance.getInviteLink();
-          _shareMessage = link.shareMessage;
-        }
-        await Clipboard.setData(ClipboardData(text: _shareMessage));
-        if (!mounted) return;
-        AppFeedback.showSuccess(
-          context,
-          'Invite link copied! Share it with your friends.',
-        );
-      } on CredsApiException catch (e) {
-        if (mounted) AppFeedback.showError(context, e.message);
-      } finally {
-        if (mounted) setState(() => _isSyncingContacts = false);
-      }
+      await _shareInviteLink();
       return;
     }
 
     setState(() => _isSyncingContacts = true);
     try {
+      final granted = await ContactsService.instance.requestPermission();
+      if (!mounted) return;
+
+      if (!granted) {
+        setState(() {
+          _contactsEnabled = false;
+          _permissionBlocked = true;
+          _isSyncingContacts = false;
+        });
+        return;
+      }
+
+      if (!_contactsEnabled) {
+        _contactsEnabled = true;
+        // Actualizamos preferencia en backend de forma no bloqueante.
+        CredsApiService.instance
+            .updatePreferences(contactsPermissionGranted: true)
+            .catchError((_) => CredsApiService.instance.currentUser!);
+      }
+      _permissionBlocked = false;
+
       final deviceContacts =
-          await ContactsService.instance.readDeviceContacts();
+          await ContactsService.instance.readDeviceContacts(
+        requestPermission: false,
+      );
       if (!mounted) return;
 
       if (deviceContacts.isEmpty) {
         setState(() => _isSyncingContacts = false);
         AppFeedback.show(
           context,
-          'No contacts found or permission not granted.',
+          'No contacts found on this device.',
         );
         return;
       }
@@ -399,8 +474,7 @@ class _FollowSuggestionsScreenState extends State<FollowSuggestionsScreen> {
                       child: _SegmentTab(
                         label: 'Invite contacts',
                         isSelected: _selectedTab == 1,
-                        isEnabled: widget.contactsEnabled,
-                        onTap: () => setState(() => _selectedTab = 1),
+                        onTap: _onInviteContactsTabTap,
                       ),
                     ),
                   ],
@@ -449,75 +523,16 @@ class _FollowSuggestionsScreenState extends State<FollowSuggestionsScreen> {
                                   final person = _people[index];
                                   final isFollowing =
                                       _followingIds.contains(person.id);
-                                  return Padding(
-                                    padding: EdgeInsets.symmetric(
-                                        vertical: 0.875.rem),
-                                    child: Row(
-                                      children: [
-                                        UserAvatar(
-                                          size: 2.75.rem,
-                                          initials: person.initials,
-                                          photoUrl: person.avatarUrl,
-                                        ),
-                                        SizedBox(width: 0.875.rem),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                person.name,
-                                                style: GoogleFonts.poppins(
-                                                  fontSize: 0.9375.rem,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: AppColors.textPrimary,
-                                                ),
-                                              ),
-                                              Text(
-                                                person.subtitle,
-                                                style: GoogleFonts.poppins(
-                                                  fontSize: 0.75.rem,
-                                                  color:
-                                                      AppColors.textSecondary,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                SizedBox(width: 0.5.rem),
-                                GestureDetector(
-                                  onTap: () => _toggleFollow(person.id),
-                                  child: Container(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 1.0.rem,
-                                      vertical: 0.4375.rem,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: isFollowing
-                                          ? AppColors.primaryAction
-                                          : AppColors.surface,
-                                      borderRadius: BorderRadius.circular(10.0),
-                                      border: Border.all(
-                                        color: isFollowing
-                                            ? AppColors.primaryAction
-                                            : AppColors.border,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      isFollowing ? 'Following' : 'Follow',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 0.8125.rem,
-                                        fontWeight: FontWeight.w600,
-                                        color: isFollowing
-                                            ? AppColors.onPrimary
-                                            : AppColors.textPrimary,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
+                                  return AppUserActionTile(
+                                    initials: person.initials,
+                                    photoUrl: person.avatarUrl,
+                                    name: person.name,
+                                    subtitle: person.subtitle,
+                                    actionLabel:
+                                        isFollowing ? 'Following' : 'Follow',
+                                    isActionFilled: isFollowing,
+                                    onActionTap: () => _toggleFollow(person.id),
+                                  );
                         },
                       )
                     : _isSyncingContacts
@@ -539,117 +554,98 @@ class _FollowSuggestionsScreenState extends State<FollowSuggestionsScreen> {
                                   final detail = contact.phoneNumber ??
                                       contact.email ??
                                       'Not on Creds yet';
-                                  return Padding(
-                                    padding: EdgeInsets.symmetric(
-                                        vertical: 0.875.rem),
-                                    child: Row(
-                                      children: [
-                                        UserAvatar(
-                                          size: 2.75.rem,
-                                          initials:
-                                              _initialsForName(contact.name),
-                                        ),
-                                        SizedBox(width: 0.875.rem),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                contact.name,
-                                                style: GoogleFonts.poppins(
-                                                  fontSize: 0.9375.rem,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: AppColors.textPrimary,
-                                                ),
-                                              ),
-                                              Text(
-                                                detail,
-                                                style: GoogleFonts.poppins(
-                                                  fontSize: 0.75.rem,
-                                                  color:
-                                                      AppColors.textSecondary,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        SizedBox(width: 0.5.rem),
-                                        GestureDetector(
-                                          onTap: isInvited
-                                              ? null
-                                              : () => _inviteContact(
-                                                  index, contact),
-                                          child: Container(
-                                            padding: EdgeInsets.symmetric(
-                                              horizontal: 1.0.rem,
-                                              vertical: 0.4375.rem,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: isInvited
-                                                  ? AppColors.inputSurface
-                                                  : AppColors.surface,
-                                              borderRadius:
-                                                  BorderRadius.circular(10.0),
-                                              border: Border.all(
-                                                color: AppColors.border,
-                                              ),
-                                            ),
-                                            child: Text(
-                                              isInvited ? 'Invited' : 'Invite',
-                                              style: GoogleFonts.poppins(
-                                                fontSize: 0.8125.rem,
-                                                fontWeight: FontWeight.w600,
-                                                color: isInvited
-                                                    ? AppColors.textSecondary
-                                                    : AppColors.textPrimary,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                  return AppUserActionTile(
+                                    initials: _initialsForName(contact.name),
+                                    name: contact.name,
+                                    subtitle: detail,
+                                    actionLabel: isInvited ? 'Invited' : 'Invite',
+                                    isActionDisabled: isInvited,
+                                    onActionTap: () =>
+                                        _inviteContact(index, contact),
                                   );
                                 },
                               )
                             : Center(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.person_add_alt_1_outlined,
-                                      size: 36,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                    SizedBox(height: 0.75.rem),
-                                    Text(
-                                      'Invite friends from your contacts to train together on Creds.',
-                                      textAlign: TextAlign.center,
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 0.875.rem,
+                                child: Padding(
+                                  padding:
+                                      EdgeInsets.symmetric(horizontal: 1.0.rem),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        _permissionBlocked
+                                            ? Icons.contacts_outlined
+                                            : Icons.person_add_alt_1_outlined,
+                                        size: 36,
                                         color: AppColors.textSecondary,
                                       ),
-                                    ),
-                                    SizedBox(height: 1.0.rem),
-                                    OutlinedButton(
-                                      onPressed: _syncContacts,
-                                      style: OutlinedButton.styleFrom(
-                                        foregroundColor: AppColors.textPrimary,
-                                        side: const BorderSide(
-                                            color: AppColors.border),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(10),
+                                      SizedBox(height: 0.75.rem),
+                                      Text(
+                                        _permissionBlocked
+                                            ? 'Contacts access is turned off. Enable it in Settings to invite friends, or share your invite link.'
+                                            : 'Invite friends from your contacts to train together on Creds.',
+                                        textAlign: TextAlign.center,
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 0.875.rem,
+                                          color: AppColors.textSecondary,
                                         ),
                                       ),
-                                      child: Text(
-                                        ContactsService
-                                                .instance.isSupportedOnPlatform
-                                            ? 'Sync contacts'
-                                            : 'Copy invite link',
-                                      ),
-                                    ),
-                                  ],
+                                      SizedBox(height: 1.0.rem),
+                                      if (_permissionBlocked) ...[
+                                        OutlinedButton(
+                                          onPressed: () => ContactsService
+                                              .instance
+                                              .openSettings(),
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor:
+                                                AppColors.textPrimary,
+                                            side: const BorderSide(
+                                              color: AppColors.border,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                          ),
+                                          child: const Text('Open settings'),
+                                        ),
+                                        SizedBox(height: 0.5.rem),
+                                        AppLinkButton(
+                                          text: 'Share invite link',
+                                          onPressed: _shareInviteLink,
+                                        ),
+                                      ] else ...[
+                                        OutlinedButton(
+                                          onPressed: _syncContacts,
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor:
+                                                AppColors.textPrimary,
+                                            side: const BorderSide(
+                                              color: AppColors.border,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            ContactsService.instance
+                                                    .isSupportedOnPlatform
+                                                ? 'Sync contacts'
+                                                : 'Share invite link',
+                                          ),
+                                        ),
+                                        if (ContactsService
+                                            .instance.isSupportedOnPlatform) ...[
+                                          SizedBox(height: 0.5.rem),
+                                          AppLinkButton(
+                                            text: 'Share invite link',
+                                            onPressed: _shareInviteLink,
+                                          ),
+                                        ],
+                                      ],
+                                    ],
+                                  ),
                                 ),
                               ),
               ),
@@ -688,41 +684,35 @@ class _FollowSuggestionsScreenState extends State<FollowSuggestionsScreen> {
 class _SegmentTab extends StatelessWidget {
   final String label;
   final bool isSelected;
-  final bool isEnabled;
   final VoidCallback onTap;
 
   const _SegmentTab({
     required this.label,
     required this.isSelected,
-    this.isEnabled = true,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final textColor = !isEnabled
-        ? AppColors.textMuted.withValues(alpha: 0.55)
-        : (isSelected ? AppColors.textPrimary : AppColors.textSecondary);
+    final textColor =
+        isSelected ? AppColors.textPrimary : AppColors.textSecondary;
 
-    return IgnorePointer(
-      ignoring: !isEnabled,
-      child: GestureDetector(
-        onTap: isEnabled ? onTap : null,
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          padding: EdgeInsets.symmetric(vertical: 0.5625.rem),
-          decoration: BoxDecoration(
-            color: isSelected ? AppColors.surface : Colors.transparent,
-            borderRadius: BorderRadius.circular(9.0),
-          ),
-          child: Center(
-            child: Text(
-              label,
-              style: GoogleFonts.poppins(
-                fontSize: 0.8125.rem,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: textColor,
-              ),
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: EdgeInsets.symmetric(vertical: 0.5625.rem),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.surface : Colors.transparent,
+          borderRadius: BorderRadius.circular(9.0),
+        ),
+        child: Center(
+          child: Text(
+            label,
+            style: GoogleFonts.poppins(
+              fontSize: 0.8125.rem,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+              color: textColor,
             ),
           ),
         ),

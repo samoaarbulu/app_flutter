@@ -1,12 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/services/creds_api_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/app_rem.dart';
+import '../../../shared/widgets/app_action_row.dart';
 import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/app_filter_chips.dart';
+import '../../../shared/widgets/app_search_bar.dart';
 
-enum _AddFavoriteStep { main, listPicker, tagsPicker, notesEditor }
+enum _AddFavoriteStep { main, tagsPicker, notesEditor }
 
 /// Resultado devuelto al guardar o quitar un lugar de favoritos (`03 Home/04 agregar favoritos/01.png`).
 class AddFavoriteResult {
@@ -25,6 +32,7 @@ class AddFavoriteResult {
 
 /// Bottom sheet para guardar, visualizar o editar un lugar en favoritos/listas (`03 Home/04 agregar favoritos/01.png`).
 class AddFavoriteSheet extends StatefulWidget {
+  final String? placeId;
   final String placeName;
   final String placeCategory;
   final String fullLocation;
@@ -36,6 +44,7 @@ class AddFavoriteSheet extends StatefulWidget {
 
   const AddFavoriteSheet({
     super.key,
+    this.placeId,
     required this.placeName,
     required this.placeCategory,
     required this.fullLocation,
@@ -48,6 +57,7 @@ class AddFavoriteSheet extends StatefulWidget {
 
   static Future<AddFavoriteResult?> show(
     BuildContext context, {
+    String? placeId,
     required String placeName,
     required String placeCategory,
     required String fullLocation,
@@ -65,6 +75,7 @@ class AddFavoriteSheet extends StatefulWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (_) => AddFavoriteSheet(
+        placeId: placeId,
         placeName: placeName,
         placeCategory: placeCategory,
         fullLocation: fullLocation,
@@ -82,7 +93,11 @@ class AddFavoriteSheet extends StatefulWidget {
 }
 
 class _AddFavoriteSheetState extends State<AddFavoriteSheet> {
-  static const List<String> _listOptions = [
+  static final RegExp _uuidPattern = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
+
+  static const List<String> _defaultListOptions = [
     'Favorites',
     'Want to try',
     'Gym',
@@ -102,12 +117,21 @@ class _AddFavoriteSheetState extends State<AddFavoriteSheet> {
     'Professional',
   ];
 
+  List<String> _listOptions = List<String>.from(_defaultListOptions);
+  final Map<String, String> _tagCodesByLabel = {};
+  final Map<String, String> _listCodesByLabel = {};
+  bool _isSubmitting = false;
+
   _AddFavoriteStep _step = _AddFavoriteStep.main;
   String _selectedList = 'Favorites';
   late final Set<String> _selectedTags;
-  late final List<String> _orderedTags;
+  late List<String> _orderedTags;
+  late List<String> _visibleTags;
   String _notes = '';
   late final TextEditingController _notesController;
+  final TextEditingController _tagSearchController = TextEditingController();
+  Timer? _tagSearchDebounce;
+  bool _isSearchingTags = false;
 
   @override
   void initState() {
@@ -120,6 +144,7 @@ class _AddFavoriteSheetState extends State<AddFavoriteSheet> {
       ...widget.initialTags,
       ..._defaultTags,
     }.toList();
+    _visibleTags = List<String>.from(_orderedTags);
     if (widget.isEditing && widget.initialSelectedTags.isNotEmpty) {
       _selectedTags = Set<String>.from(widget.initialSelectedTags);
     } else {
@@ -129,16 +154,155 @@ class _AddFavoriteSheetState extends State<AddFavoriteSheet> {
     }
     _notes = widget.initialNotes ?? '';
     _notesController = TextEditingController(text: _notes);
+    if (CredsApiService.instance.hasSession) {
+      _loadCatalogs();
+    }
+  }
+
+  bool get _hasValidBackendPlaceId =>
+      widget.placeId != null && _uuidPattern.hasMatch(widget.placeId!.trim());
+
+  String _slugify(String raw) {
+    return raw
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+  }
+
+  Future<void> _loadCatalogs() async {
+    try {
+      final results = await Future.wait([
+        CredsApiService.instance.getVisitTags(),
+        CredsApiService.instance.getVisitListsCatalog(),
+      ]);
+      if (!mounted) return;
+      final tags = results[0] as List<CredsVisitTagItem>;
+      final lists = results[1] as List<CredsListBucketItem>;
+      setState(() {
+        if (tags.isNotEmpty) {
+          for (final t in tags) {
+            _tagCodesByLabel[t.label] = t.code;
+          }
+          _orderedTags = <String>{
+            ..._selectedTags,
+            ...tags.map((t) => t.label),
+            ..._orderedTags,
+          }.toList();
+          if (_tagSearchController.text.trim().isEmpty) {
+            _visibleTags = List<String>.from(_orderedTags);
+          }
+        }
+        if (lists.isNotEmpty) {
+          for (final l in lists) {
+            _listCodesByLabel[l.label] = l.code;
+          }
+          _listOptions = <String>{
+            'Favorites',
+            'Want to try',
+            ...lists.map((l) => l.label),
+          }.toList();
+        }
+      });
+    } on CredsApiException {
+      // Mantiene catálogos locales de respaldo
+    }
   }
 
   @override
   void dispose() {
+    _tagSearchDebounce?.cancel();
+    _tagSearchController.dispose();
     _notesController.dispose();
     super.dispose();
   }
 
-  void _saveFavorite() {
+  void _onTagSearchChanged(String raw) {
+    _tagSearchDebounce?.cancel();
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      setState(() {
+        _isSearchingTags = false;
+        _visibleTags = List<String>.from(_orderedTags);
+      });
+      return;
+    }
+
+    final lower = trimmed.toLowerCase();
+    final localMatches = _orderedTags
+        .where((tag) => tag.toLowerCase().contains(lower))
+        .toList();
+
+    if (!CredsApiService.instance.hasSession) {
+      setState(() {
+        _isSearchingTags = false;
+        _visibleTags = localMatches;
+      });
+      return;
+    }
+
+    setState(() {
+      _isSearchingTags = true;
+      _visibleTags = localMatches;
+    });
+
+    _tagSearchDebounce = Timer(const Duration(milliseconds: 220), () async {
+      try {
+        final remote = await CredsApiService.instance.getVisitTags(
+          query: trimmed,
+        );
+        if (!mounted) return;
+        setState(() {
+          for (final item in remote) {
+            _tagCodesByLabel[item.label] = item.code;
+          }
+          _visibleTags = <String>{
+            ...remote.map((t) => t.label),
+            ...localMatches,
+          }.toList();
+          _orderedTags = <String>{
+            ..._orderedTags,
+            ...remote.map((t) => t.label),
+          }.toList();
+          _isSearchingTags = false;
+        });
+      } on CredsApiException {
+        if (!mounted) return;
+        setState(() {
+          _visibleTags = localMatches;
+          _isSearchingTags = false;
+        });
+      }
+    });
+  }
+
+  Future<void> _saveFavorite() async {
+    if (_isSubmitting) return;
     HapticFeedback.mediumImpact();
+
+    if (CredsApiService.instance.hasSession && _hasValidBackendPlaceId) {
+      setState(() => _isSubmitting = true);
+      try {
+        await CredsApiService.instance.upsertFavorite(
+          placeId: widget.placeId!.trim(),
+          listCode: _listCodesByLabel[_selectedList] ?? _slugify(_selectedList),
+          tagCodes: _selectedTags
+              .map((label) => _tagCodesByLabel[label] ?? _slugify(label))
+              .toList(),
+          notes: _notes.trim(),
+        );
+      } on CredsApiException catch (e) {
+        if (!mounted) return;
+        setState(() => _isSubmitting = false);
+        if (!e.isNetworkOrOfflineError) {
+          AppFeedback.showError(context, e.message);
+          return;
+        }
+      }
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+    }
+
     Navigator.of(context).pop(
       AddFavoriteResult(
         listName: _selectedList,
@@ -148,8 +312,26 @@ class _AddFavoriteSheetState extends State<AddFavoriteSheet> {
     );
   }
 
-  void _removeFavorite() {
+  Future<void> _removeFavorite() async {
+    if (_isSubmitting) return;
     HapticFeedback.selectionClick();
+
+    if (CredsApiService.instance.hasSession && _hasValidBackendPlaceId) {
+      setState(() => _isSubmitting = true);
+      try {
+        await CredsApiService.instance.removeFavorite(widget.placeId!.trim());
+      } on CredsApiException catch (e) {
+        if (!mounted) return;
+        setState(() => _isSubmitting = false);
+        if (!e.isNetworkOrOfflineError) {
+          AppFeedback.showError(context, e.message);
+          return;
+        }
+      }
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+    }
+
     Navigator.of(context).pop(
       AddFavoriteResult(
         listName: _selectedList,
@@ -186,7 +368,6 @@ class _AddFavoriteSheetState extends State<AddFavoriteSheet> {
               Flexible(
                 child: switch (_step) {
                   _AddFavoriteStep.main => _buildMainStep(),
-                  _AddFavoriteStep.listPicker => _buildListPickerStep(),
                   _AddFavoriteStep.tagsPicker => _buildTagsPickerStep(),
                   _AddFavoriteStep.notesEditor => _buildNotesStep(),
                 },
@@ -205,107 +386,76 @@ class _AddFavoriteSheetState extends State<AddFavoriteSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Cabecera: Lugar + categoría a la izquierda, ubicación a la derecha
-          Row(
+          // Cabecera: Lugar + categoría | ubicación
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.placeName,
-                      style: GoogleFonts.poppins(
-                        fontSize: 0.9375.rem, // 15 px
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    SizedBox(height: 0.125.rem),
-                    Text(
-                      widget.placeCategory,
-                      style: GoogleFonts.poppins(
-                        fontSize: 0.75.rem, // 12 px
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
+              Text(
+                widget.placeName,
+                style: GoogleFonts.poppins(
+                  fontSize: 0.9375.rem, // 15 px
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
                 ),
               ),
-              SizedBox(width: 0.75.rem),
-              Flexible(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.location_on_outlined,
-                        size: 15,
+              SizedBox(height: 0.1875.rem),
+              Row(
+                children: [
+                  Text(
+                    '${widget.placeCategory} | ',
+                    style: GoogleFonts.poppins(
+                      fontSize: 0.75.rem, // 12 px
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const Icon(
+                    Icons.location_on_outlined,
+                    size: 14,
+                    color: AppColors.textSecondary,
+                  ),
+                  SizedBox(width: 0.1875.rem),
+                  Expanded(
+                    child: Text(
+                      widget.fullLocation,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        fontSize: 0.75.rem,
                         color: AppColors.textSecondary,
                       ),
-                      SizedBox(width: 0.25.rem),
-                      Flexible(
-                        child: Text(
-                          widget.fullLocation,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
-                            fontSize: 0.75.rem,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
             ],
           ),
 
           SizedBox(height: 0.875.rem),
           const Divider(color: AppColors.border, height: 1),
-          SizedBox(height: 0.375.rem),
+          SizedBox(height: 0.75.rem),
 
-          // Fila: "Which list would you add it to?" ->
-          InkWell(
-            onTap: () => setState(() => _step = _AddFavoriteStep.listPicker),
-            borderRadius: BorderRadius.circular(8.0),
-            child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 0.625.rem),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Which list would you add it to?',
-                          style: GoogleFonts.poppins(
-                            fontSize: 0.875.rem,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        SizedBox(height: 0.125.rem),
-                        Text(
-                          _selectedList,
-                          style: GoogleFonts.poppins(
-                            fontSize: 0.75.rem,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 18,
-                    color: AppColors.textPrimary,
-                  ),
-                ],
+          // Fila: "Add to:" + chips horizontales de listas
+          Row(
+            children: [
+              Text(
+                'Add to:',
+                style: GoogleFonts.poppins(
+                  fontSize: 0.875.rem,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
               ),
-            ),
+              SizedBox(width: 0.625.rem),
+              Expanded(
+                child: AppFilterChips(
+                  options: _listOptions,
+                  selected: _selectedList,
+                  onSelected: (listName) =>
+                      setState(() => _selectedList = listName),
+                  compact: true,
+                ),
+              ),
+            ],
           ),
 
           SizedBox(height: 0.5.rem),
@@ -385,52 +535,25 @@ class _AddFavoriteSheetState extends State<AddFavoriteSheet> {
           SizedBox(height: 0.5.rem),
 
           // Fila "Add notes"
-          InkWell(
+          AppActionRow(
+            icon: Icons.note_add_outlined,
+            label: 'Add notes',
+            showArrow: false,
             onTap: () {
               _notesController.text = _notes;
               setState(() => _step = _AddFavoriteStep.notesEditor);
             },
-            borderRadius: BorderRadius.circular(8.0),
-            child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 0.625.rem),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.note_add_outlined,
-                    size: 18,
-                    color: AppColors.textPrimary,
-                  ),
-                  SizedBox(width: 0.625.rem),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Add notes',
-                          style: GoogleFonts.poppins(
-                            fontSize: 0.875.rem,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        if (_notes.trim().isNotEmpty) ...[
-                          SizedBox(height: 0.125.rem),
-                          Text(
-                            _notes.trim(),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.poppins(
-                              fontSize: 0.75.rem,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ],
+            preview: _notes.trim().isNotEmpty
+                ? Text(
+                    _notes.trim(),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 0.75.rem,
+                      color: AppColors.textSecondary,
                     ),
-                  ),
-                ],
-              ),
-            ),
+                  )
+                : null,
           ),
 
           SizedBox(height: 1.0.rem),
@@ -505,67 +628,6 @@ class _AddFavoriteSheetState extends State<AddFavoriteSheet> {
     );
   }
 
-  Widget _buildListPickerStep() {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _buildSubHeader(
-          title: 'Choose a list',
-          onBack: () => setState(() => _step = _AddFavoriteStep.main),
-          onDone: () => setState(() => _step = _AddFavoriteStep.main),
-        ),
-        Flexible(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(1.5.rem, 0.25.rem, 1.5.rem, 1.5.rem),
-            child: Column(
-              children: _listOptions.map((listName) {
-                final isSelected = _selectedList == listName;
-                return Column(
-                  children: [
-                    InkWell(
-                      onTap: () {
-                        setState(() {
-                          _selectedList = listName;
-                          _step = _AddFavoriteStep.main;
-                        });
-                      },
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 0.875.rem),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                listName,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 0.875.rem,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                            ),
-                            if (isSelected)
-                              const Icon(
-                                Icons.check_rounded,
-                                size: 20,
-                                color: AppColors.primaryAction,
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const Divider(color: AppColors.border, height: 1),
-                  ],
-                );
-              }).toList(),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildTagsPickerStep() {
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -575,70 +637,95 @@ class _AddFavoriteSheetState extends State<AddFavoriteSheet> {
           onBack: () => setState(() => _step = _AddFavoriteStep.main),
           onDone: () => setState(() => _step = _AddFavoriteStep.main),
         ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(1.5.rem, 0.25.rem, 1.5.rem, 0.75.rem),
+          child: AppSearchBar(
+            controller: _tagSearchController,
+            hintText: 'Search tags',
+            onChanged: _onTagSearchChanged,
+          ),
+        ),
+        if (_isSearchingTags)
+          const LinearProgressIndicator(
+            minHeight: 2,
+            color: AppColors.primaryAction,
+            backgroundColor: AppColors.inputSurface,
+          ),
         Flexible(
           child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(1.5.rem, 0.25.rem, 1.5.rem, 1.5.rem),
-            child: Column(
-              children: _orderedTags.map((tag) {
-                final isSelected = _selectedTags.contains(tag);
-                return Column(
-                  children: [
-                    InkWell(
-                      onTap: () {
-                        setState(() {
-                          if (isSelected) {
-                            _selectedTags.remove(tag);
-                          } else {
-                            _selectedTags.add(tag);
-                          }
-                        });
-                      },
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 0.875.rem),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                tag,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 0.875.rem,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                            ),
-                            Container(
-                              width: 1.25.rem,
-                              height: 1.25.rem,
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? AppColors.primaryAction
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(5.0),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? AppColors.primaryAction
-                                      : AppColors.border,
-                                  width: 1.2,
-                                ),
-                              ),
-                              child: isSelected
-                                  ? const Icon(
-                                      Icons.check_rounded,
-                                      size: 14,
-                                      color: AppColors.onPrimary,
-                                    )
-                                  : null,
-                            ),
-                          ],
-                        ),
+            child: _visibleTags.isEmpty
+                ? Padding(
+                    padding: EdgeInsets.symmetric(vertical: 1.5.rem),
+                    child: Text(
+                      'No tags matched "${_tagSearchController.text.trim()}".',
+                      style: GoogleFonts.poppins(
+                        fontSize: 0.875.rem,
+                        color: AppColors.textSecondary,
                       ),
                     ),
-                    const Divider(color: AppColors.border, height: 1),
-                  ],
-                );
-              }).toList(),
-            ),
+                  )
+                : Column(
+                    children: _visibleTags.map((tag) {
+                      final isSelected = _selectedTags.contains(tag);
+                      return Column(
+                        children: [
+                          InkWell(
+                            onTap: () {
+                              setState(() {
+                                if (isSelected) {
+                                  _selectedTags.remove(tag);
+                                } else {
+                                  _selectedTags.add(tag);
+                                }
+                              });
+                            },
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(vertical: 0.875.rem),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      tag,
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 0.875.rem,
+                                        fontWeight: FontWeight.w500,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 1.25.rem,
+                                    height: 1.25.rem,
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? AppColors.primaryAction
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(5.0),
+                                      border: Border.all(
+                                        color: isSelected
+                                            ? AppColors.primaryAction
+                                            : AppColors.border,
+                                        width: 1.2,
+                                      ),
+                                    ),
+                                    child: isSelected
+                                        ? const Icon(
+                                            Icons.check_rounded,
+                                            size: 14,
+                                            color: AppColors.onPrimary,
+                                          )
+                                        : null,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const Divider(color: AppColors.border, height: 1),
+                        ],
+                      );
+                    }).toList(),
+                  ),
           ),
         ),
       ],

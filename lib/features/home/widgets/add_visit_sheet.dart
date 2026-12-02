@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/services/creds_api_service.dart';
 import '../../../core/services/media_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/app_rem.dart';
+import '../../../shared/widgets/app_action_row.dart';
 import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/app_filter_chips.dart';
+import '../../../shared/widgets/app_search_bar.dart';
+import '../../../shared/widgets/app_tag_pill.dart';
 
 enum VisitSentiment { lovedIt, good, didntLikeIt }
 
@@ -39,12 +44,14 @@ class AddVisitResult {
 
 /// Bottom sheet multipaso para registrar una visita (`03 Home/03 agregar visita`).
 class AddVisitSheet extends StatefulWidget {
+  final String? placeId;
   final String placeName;
   final String placeSubtitle;
   final String fullLocation;
 
   const AddVisitSheet({
     super.key,
+    this.placeId,
     required this.placeName,
     required this.placeSubtitle,
     required this.fullLocation,
@@ -53,6 +60,7 @@ class AddVisitSheet extends StatefulWidget {
   /// Abre el modal sheet y retorna [AddVisitResult] si el usuario completa la visita.
   static Future<AddVisitResult?> show(
     BuildContext context, {
+    String? placeId,
     required String placeName,
     required String placeSubtitle,
     required String fullLocation,
@@ -65,6 +73,7 @@ class AddVisitSheet extends StatefulWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (_) => AddVisitSheet(
+        placeId: placeId,
         placeName: placeName,
         placeSubtitle: placeSubtitle,
         fullLocation: fullLocation,
@@ -77,7 +86,11 @@ class AddVisitSheet extends StatefulWidget {
 }
 
 class _AddVisitSheetState extends State<AddVisitSheet> {
-  static const List<String> _listOptions = [
+  static final RegExp _uuidPattern = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
+
+  static const List<String> _defaultListOptions = [
     'Gym',
     'Studio',
     'Pilates studio',
@@ -85,7 +98,7 @@ class _AddVisitSheetState extends State<AddVisitSheet> {
     'Other',
   ];
 
-  static const List<String> _availableTags = [
+  static const List<String> _defaultAvailableTags = [
     'Great place',
     'Atmosphere',
     'Professional',
@@ -95,6 +108,18 @@ class _AddVisitSheetState extends State<AddVisitSheet> {
     'Great service',
     'TOP classes',
   ];
+
+  List<String> _listOptions = List<String>.from(_defaultListOptions);
+  List<String> _availableTags = List<String>.from(_defaultAvailableTags);
+  final Map<String, int> _tagUsesCount = {};
+  final Map<String, String> _tagCodesByLabel = {};
+  final Map<String, String> _listCodesByLabel = {};
+  bool _isSubmitting = false;
+  String? _createdVisitId;
+  double? _apiBaseScore;
+  List<CredsVersusPair> _apiVersusPairs = const [];
+  int _versusPairIndex = 0;
+  final List<CredsDuelComparisonInput> _versusComparisons = [];
 
   static const List<String> _availableActivities = [
     'Exercise',
@@ -150,6 +175,8 @@ class _AddVisitSheetState extends State<AddVisitSheet> {
 
   // Estado temporal de sub-pasos
   final TextEditingController _tagSearchController = TextEditingController();
+  final TextEditingController _activityInputController =
+      TextEditingController();
   late TextEditingController _notesController;
   String _tagQuery = '';
 
@@ -161,13 +188,62 @@ class _AddVisitSheetState extends State<AddVisitSheet> {
     _calendarMonth = DateTime(now.year, now.month, 1);
     _notesController = TextEditingController(text: _notes);
     _tagSearchController.addListener(() {
-      setState(() => _tagQuery = _tagSearchController.text.trim().toLowerCase());
+      setState(
+        () => _tagQuery = _tagSearchController.text.trim().toLowerCase(),
+      );
     });
+    if (CredsApiService.instance.hasSession) {
+      _loadVisitCatalogs();
+    }
+  }
+
+  bool get _hasValidBackendPlaceId =>
+      widget.placeId != null && _uuidPattern.hasMatch(widget.placeId!.trim());
+
+  String _slugify(String raw) {
+    return raw
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+  }
+
+  Future<void> _loadVisitCatalogs() async {
+    try {
+      final results = await Future.wait([
+        CredsApiService.instance.getVisitTags(),
+        CredsApiService.instance.getVisitListsCatalog(),
+      ]);
+      if (!mounted) return;
+      final tags = results[0] as List<CredsVisitTagItem>;
+      final lists = results[1] as List<CredsListBucketItem>;
+      setState(() {
+        if (tags.isNotEmpty) {
+          _availableTags = tags.map((t) => t.label).toList();
+          for (final t in tags) {
+            _tagUsesCount[t.label] = t.usesCount;
+            _tagCodesByLabel[t.label] = t.code;
+          }
+        }
+        if (lists.isNotEmpty) {
+          _listOptions = lists.map((l) => l.label).toList();
+          for (final l in lists) {
+            _listCodesByLabel[l.label] = l.code;
+          }
+          if (!_listOptions.contains(_selectedList)) {
+            _selectedList = _listOptions.first;
+          }
+        }
+      });
+    } on CredsApiException {
+      // Mantiene catálogos locales de respaldo
+    }
   }
 
   @override
   void dispose() {
     _tagSearchController.dispose();
+    _activityInputController.dispose();
     _notesController.dispose();
     super.dispose();
   }
@@ -229,13 +305,133 @@ class _AddVisitSheetState extends State<AddVisitSheet> {
     return base;
   }
 
-  void _completeVisit({String? versusChoice}) {
+  String get _sentimentApiCode => switch (_sentiment) {
+    VisitSentiment.lovedIt => 'loved_it',
+    VisitSentiment.good => 'good',
+    VisitSentiment.didntLikeIt => 'not_for_me',
+  };
+
+  Future<void> _handleAddTap() async {
+    HapticFeedback.selectionClick();
+    if (_isSubmitting) return;
+
+    if (!CredsApiService.instance.hasSession || !_hasValidBackendPlaceId) {
+      setState(() => _step = _AddVisitStep.versus);
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+    try {
+      final uploadedUrls = <String>[];
+      for (final photo in _selectedPhotos) {
+        final url = await CredsApiService.instance.uploadVisitImage(photo);
+        uploadedUrls.add(url);
+      }
+
+      final response = await CredsApiService.instance.createVisit(
+        placeId: widget.placeId!.trim(),
+        sentiment: _sentimentApiCode,
+        listCode: _listCodesByLabel[_selectedList] ?? _slugify(_selectedList),
+        tagCodes: _selectedTags
+            .map((label) => _tagCodesByLabel[label] ?? _slugify(label))
+            .toList(),
+        notes: _notes.trim(),
+        activityCodes: _selectedActivities.map(_slugify).toList(),
+        photoUrls: uploadedUrls,
+        visitedAt: _selectedDate,
+      );
+
+      if (!mounted) return;
+      _createdVisitId = response.visit.id;
+      _apiBaseScore = response.visit.score;
+      _apiVersusPairs = response.versusPairs;
+      _versusPairIndex = 0;
+      _versusComparisons.clear();
+      setState(() => _isSubmitting = false);
+
+      if (_apiVersusPairs.isEmpty) {
+        _popWithResult(
+          rating: response.visit.score ?? _computeRating(versusChoice: null),
+        );
+        return;
+      }
+      setState(() => _step = _AddVisitStep.versus);
+    } on CredsApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      if (e.isNetworkOrOfflineError &&
+          CredsApiService.instance.offlineFallbackEnabled) {
+        setState(() => _step = _AddVisitStep.versus);
+        return;
+      }
+      AppFeedback.showError(context, e.message);
+    }
+  }
+
+  Future<void> _completeVisit({
+    String? versusChoice,
+    bool skipped = false,
+  }) async {
     HapticFeedback.mediumImpact();
+    if (_isSubmitting) return;
+
+    if (_createdVisitId != null && CredsApiService.instance.hasSession) {
+      if (!skipped && _apiVersusPairs.isNotEmpty) {
+        final pair = _apiVersusPairs[_versusPairIndex];
+        final outcome = versusChoice == pair.placeA.name
+            ? 'place_a'
+            : versusChoice == pair.placeB.name
+            ? 'place_b'
+            : 'tie';
+        _versusComparisons.add(
+          CredsDuelComparisonInput(
+            placeAId: pair.placeA.id,
+            placeBId: pair.placeB.id,
+            outcome: outcome,
+          ),
+        );
+
+        if (_versusPairIndex < _apiVersusPairs.length - 1) {
+          setState(() => _versusPairIndex++);
+          return;
+        }
+      }
+
+      setState(() => _isSubmitting = true);
+      try {
+        final resolved = await CredsApiService.instance.submitVisitVersus(
+          visitId: _createdVisitId!,
+          comparisons: skipped ? const [] : _versusComparisons,
+          skipped: skipped,
+        );
+        if (!mounted) return;
+        setState(() => _isSubmitting = false);
+        _popWithResult(
+          rating:
+              resolved.score ??
+              _apiBaseScore ??
+              _computeRating(versusChoice: versusChoice),
+        );
+        return;
+      } on CredsApiException catch (e) {
+        if (!mounted) return;
+        setState(() => _isSubmitting = false);
+        if (!e.isNetworkOrOfflineError) {
+          AppFeedback.showError(context, e.message);
+          return;
+        }
+      }
+    }
+
+    _popWithResult(rating: _computeRating(versusChoice: versusChoice));
+  }
+
+  void _popWithResult({required double rating}) {
     Navigator.of(context).pop(
       AddVisitResult(
         placeName: widget.placeName,
         location: widget.fullLocation,
-        rating: _computeRating(versusChoice: versusChoice),
+        rating: rating,
         tags: _selectedTags.toList(),
         notes: _notes.trim(),
         activities: _selectedActivities.toList(),
@@ -346,6 +542,32 @@ class _AddVisitSheetState extends State<AddVisitSheet> {
             ),
           ),
 
+          SizedBox(height: 1.0.rem),
+
+          // Add to: Gym | Studio | Pilates studio | Other
+          Row(
+            children: [
+              Text(
+                'Add to:',
+                style: GoogleFonts.poppins(
+                  fontSize: 0.875.rem,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              SizedBox(width: 0.625.rem),
+              Expanded(
+                child: AppFilterChips(
+                  options: _listOptions,
+                  selected: _selectedList,
+                  onSelected: (option) =>
+                      setState(() => _selectedList = option),
+                  compact: true,
+                ),
+              ),
+            ],
+          ),
+
           SizedBox(height: 1.25.rem),
 
           Text(
@@ -364,7 +586,7 @@ class _AddVisitSheetState extends State<AddVisitSheet> {
               Expanded(
                 child: _SentimentTile(
                   symbol: '+',
-                  label: 'Loved it',
+                  label: 'Loved it!',
                   isSelected: _sentiment == VisitSentiment.lovedIt,
                   onTap: () =>
                       setState(() => _sentiment = VisitSentiment.lovedIt),
@@ -374,7 +596,7 @@ class _AddVisitSheetState extends State<AddVisitSheet> {
               Expanded(
                 child: _SentimentTile(
                   symbol: '=',
-                  label: 'Good',
+                  label: 'it was fine.',
                   isSelected: _sentiment == VisitSentiment.good,
                   onTap: () => setState(() => _sentiment = VisitSentiment.good),
                 ),
@@ -383,7 +605,7 @@ class _AddVisitSheetState extends State<AddVisitSheet> {
               Expanded(
                 child: _SentimentTile(
                   symbol: '−',
-                  label: "Didn't like it",
+                  label: 'Not for me',
                   isSelected: _sentiment == VisitSentiment.didntLikeIt,
                   onTap: () =>
                       setState(() => _sentiment = VisitSentiment.didntLikeIt),
@@ -392,171 +614,110 @@ class _AddVisitSheetState extends State<AddVisitSheet> {
             ],
           ),
 
-          SizedBox(height: 1.25.rem),
-
-          Text(
-            'Which list would you add it to?',
-            style: GoogleFonts.poppins(
-              fontSize: 0.875.rem,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
-          ),
-
-          SizedBox(height: 0.625.rem),
-
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            child: Row(
-              children: _listOptions.map((option) {
-                final isSelected = _selectedList == option;
-                return Padding(
-                  padding: EdgeInsets.only(right: 0.5.rem),
-                  child: ChoiceChip(
-                    label: Text(option),
-                    selected: isSelected,
-                    showCheckmark: false,
-                    onSelected: (_) => setState(() => _selectedList = option),
-                    labelStyle: GoogleFonts.poppins(
-                      fontSize: 0.75.rem,
-                      fontWeight: FontWeight.w500,
-                      color: isSelected
-                          ? AppColors.onPrimary
-                          : AppColors.textPrimary,
-                    ),
-                    backgroundColor: AppColors.surface,
-                    selectedColor: AppColors.primaryAction,
-                    side: BorderSide(
-                      color: isSelected
-                          ? AppColors.primaryAction
-                          : AppColors.border,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(100),
-                    ),
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    visualDensity: VisualDensity.compact,
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-
-          SizedBox(height: 0.75.rem),
+          SizedBox(height: 1.0.rem),
           const Divider(color: AppColors.border, height: 1),
           SizedBox(height: 0.375.rem),
 
           // Add tags
-          _DetailActionRow(
+          AppActionRow(
             icon: Icons.local_offer_outlined,
             label: 'Add tags',
             onTap: () => setState(() => _step = _AddVisitStep.tags),
+            preview: _selectedTags.isNotEmpty
+                ? Wrap(
+                    spacing: 0.375.rem,
+                    runSpacing: 0.375.rem,
+                    children: _selectedTags
+                        .map((tag) => AppTagPill(label: tag, dense: true))
+                        .toList(),
+                  )
+                : null,
           ),
-          if (_selectedTags.isNotEmpty)
-            Padding(
-              padding: EdgeInsets.only(bottom: 0.5.rem),
-              child: Wrap(
-                spacing: 0.375.rem,
-                runSpacing: 0.375.rem,
-                children: _selectedTags
-                    .map((tag) => _SmallValueChip(label: tag))
-                    .toList(),
-              ),
-            ),
 
           // Add notes
-          _DetailActionRow(
+          AppActionRow(
             icon: Icons.article_outlined,
             label: 'Add notes',
             onTap: () {
               _notesController.text = _notes;
               setState(() => _step = _AddVisitStep.notes);
             },
+            preview: _notes.trim().isNotEmpty
+                ? Text(
+                    _notes.trim(),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 0.75.rem,
+                      color: AppColors.textSecondary,
+                    ),
+                  )
+                : null,
           ),
-          if (_notes.trim().isNotEmpty)
-            Padding(
+
+          // Add activities
+          AppActionRow(
+            icon: Icons.fitness_center_outlined,
+            label: 'Add activities',
+            onTap: () => setState(() => _step = _AddVisitStep.activities),
+            preview: _selectedActivities.isNotEmpty
+                ? Wrap(
+                    spacing: 0.375.rem,
+                    runSpacing: 0.375.rem,
+                    children: _selectedActivities
+                        .map((act) => AppTagPill(label: act, dense: true))
+                        .toList(),
+                  )
+                : null,
+          ),
+
+          // Add photos
+          AppActionRow(
+            icon: Icons.camera_alt_outlined,
+            label: 'Add photos',
+            onTap: _pickPhoto,
+            preview: _selectedPhotos.isNotEmpty
+                ? SizedBox(
+                    height: 3.5.rem,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _selectedPhotos.length,
+                      separatorBuilder: (_, _) => SizedBox(width: 0.5.rem),
+                      itemBuilder: (_, index) => ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.memory(
+                          _selectedPhotos[index].bytes,
+                          width: 3.5.rem,
+                          height: 3.5.rem,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                  )
+                : null,
+          ),
+
+          // When did you go?
+          AppActionRow(
+            icon: Icons.location_on_outlined,
+            label: 'When did you go?',
+            onTap: () => setState(() => _step = _AddVisitStep.date),
+            preview: Padding(
               padding: EdgeInsets.only(bottom: 0.5.rem),
               child: Text(
-                _notes.trim(),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+                _formatShortDate(_selectedDate),
                 style: GoogleFonts.poppins(
                   fontSize: 0.75.rem,
                   color: AppColors.textSecondary,
                 ),
               ),
             ),
-
-          // Add activities
-          _DetailActionRow(
-            icon: Icons.fitness_center_outlined,
-            label: 'Add activities',
-            onTap: () => setState(() => _step = _AddVisitStep.activities),
-          ),
-          if (_selectedActivities.isNotEmpty)
-            Padding(
-              padding: EdgeInsets.only(bottom: 0.5.rem),
-              child: Wrap(
-                spacing: 0.375.rem,
-                runSpacing: 0.375.rem,
-                children: _selectedActivities
-                    .map((act) => _SmallValueChip(label: act))
-                    .toList(),
-              ),
-            ),
-
-          // Add photos
-          _DetailActionRow(
-            icon: Icons.camera_alt_outlined,
-            label: 'Add photos',
-            onTap: _pickPhoto,
-          ),
-          if (_selectedPhotos.isNotEmpty)
-            Padding(
-              padding: EdgeInsets.only(bottom: 0.5.rem),
-              child: SizedBox(
-                height: 3.5.rem,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _selectedPhotos.length,
-                  separatorBuilder: (_, _) => SizedBox(width: 0.5.rem),
-                  itemBuilder: (_, index) => ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Image.memory(
-                      _selectedPhotos[index].bytes,
-                      width: 3.5.rem,
-                      height: 3.5.rem,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-          // When did you go?
-          _DetailActionRow(
-            icon: Icons.location_on_outlined,
-            label: 'When did you go?',
-            onTap: () => setState(() => _step = _AddVisitStep.date),
-          ),
-          Padding(
-            padding: EdgeInsets.only(bottom: 1.0.rem),
-            child: Text(
-              _formatShortDate(_selectedDate),
-              style: GoogleFonts.poppins(
-                fontSize: 0.75.rem,
-                color: AppColors.textSecondary,
-              ),
-            ),
           ),
 
           AppButton(
             text: 'Add',
-            onPressed: () {
-              HapticFeedback.selectionClick();
-              setState(() => _step = _AddVisitStep.versus);
-            },
+            isLoading: _isSubmitting,
+            onPressed: _handleAddTap,
           ),
         ],
       ),
@@ -628,34 +789,9 @@ class _AddVisitSheetState extends State<AddVisitSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                TextField(
+                AppSearchBar(
                   controller: _tagSearchController,
-                  style: GoogleFonts.poppins(
-                    fontSize: 0.875.rem,
-                    color: AppColors.textPrimary,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: 'Search tags',
-                    hintStyle: GoogleFonts.poppins(
-                      fontSize: 0.875.rem,
-                      color: AppColors.textSecondary,
-                    ),
-                    prefixIcon: const Icon(
-                      Icons.search_rounded,
-                      color: AppColors.textPrimary,
-                      size: 20,
-                    ),
-                    filled: true,
-                    fillColor: AppColors.inputSurface,
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 1.0.rem,
-                      vertical: 0.75.rem,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14.0),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
+                  hintText: 'Search tags',
                 ),
                 SizedBox(height: 1.25.rem),
                 Text(
@@ -698,7 +834,7 @@ class _AddVisitSheetState extends State<AddVisitSheet> {
                                       ),
                                     ),
                                     Text(
-                                      '100 uses',
+                                      '${_tagUsesCount[tag] ?? 100} uses',
                                       style: GoogleFonts.poppins(
                                         fontSize: 0.75.rem,
                                         color: AppColors.textSecondary,
@@ -758,7 +894,7 @@ class _AddVisitSheetState extends State<AddVisitSheet> {
                 color: AppColors.textPrimary,
               ),
               decoration: InputDecoration(
-                hintText: 'Tell us what you thought...',
+                hintText: 'What should your friends know?',
                 hintStyle: GoogleFonts.poppins(
                   fontSize: 0.875.rem,
                   color: AppColors.textSecondary,
@@ -774,6 +910,15 @@ class _AddVisitSheetState extends State<AddVisitSheet> {
     );
   }
 
+  void _addCustomActivity(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return;
+    setState(() {
+      _selectedActivities.add(trimmed);
+      _activityInputController.clear();
+    });
+  }
+
   Widget _buildActivitiesStep() {
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -787,43 +932,104 @@ class _AddVisitSheetState extends State<AddVisitSheet> {
           child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(1.5.rem, 0.25.rem, 1.5.rem, 1.5.rem),
             child: Column(
-              children: _availableActivities.map((activity) {
-                final isSelected = _selectedActivities.contains(activity);
-                return Column(
-                  children: [
-                    InkWell(
-                      onTap: () {
-                        setState(() {
-                          if (isSelected) {
-                            _selectedActivities.remove(activity);
-                          } else {
-                            _selectedActivities.add(activity);
-                          }
-                        });
-                      },
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 0.875.rem),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                activity,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 0.875.rem,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                            ),
-                            _SquareCheckbox(isChecked: isSelected),
-                          ],
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.all(0.875.rem),
+                  decoration: BoxDecoration(
+                    color: AppColors.inputSurface,
+                    borderRadius: BorderRadius.circular(14.0),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'What activities did you do?',
+                        style: GoogleFonts.poppins(
+                          fontSize: 0.75.rem,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textSecondary,
                         ),
                       ),
-                    ),
-                    const Divider(color: AppColors.border, height: 1),
-                  ],
-                );
-              }).toList(),
+                      if (_selectedActivities.isNotEmpty) ...[
+                        SizedBox(height: 0.5.rem),
+                        Wrap(
+                          spacing: 0.5.rem,
+                          runSpacing: 0.5.rem,
+                          children: _selectedActivities.map((activity) {
+                            return AppTagPill(
+                              label: activity,
+                              onRemove: () => setState(
+                                () => _selectedActivities.remove(activity),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                      SizedBox(height: 0.375.rem),
+                      TextField(
+                        controller: _activityInputController,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: _addCustomActivity,
+                        style: GoogleFonts.poppins(
+                          fontSize: 0.875.rem,
+                          color: AppColors.textPrimary,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Add activity...',
+                          hintStyle: GoogleFonts.poppins(
+                            fontSize: 0.875.rem,
+                            color: AppColors.textMuted,
+                          ),
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: 0.75.rem),
+                ..._availableActivities.map((activity) {
+                  final isSelected = _selectedActivities.contains(activity);
+                  return Column(
+                    children: [
+                      InkWell(
+                        onTap: () {
+                          setState(() {
+                            if (isSelected) {
+                              _selectedActivities.remove(activity);
+                            } else {
+                              _selectedActivities.add(activity);
+                            }
+                          });
+                        },
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(vertical: 0.875.rem),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  activity,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 0.875.rem,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              _SquareCheckbox(isChecked: isSelected),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const Divider(color: AppColors.border, height: 1),
+                    ],
+                  );
+                }),
+              ],
             ),
           ),
         ),
@@ -841,8 +1047,11 @@ class _AddVisitSheetState extends State<AddVisitSheet> {
       (label: '3 days ago', date: today.subtract(const Duration(days: 3))),
     ];
 
-    final daysInMonth =
-        DateTime(_calendarMonth.year, _calendarMonth.month + 1, 0).day;
+    final daysInMonth = DateTime(
+      _calendarMonth.year,
+      _calendarMonth.month + 1,
+      0,
+    ).day;
     final leadingEmptyDays = _calendarMonth.weekday - 1; // Monday = 0
     final totalCells = leadingEmptyDays + daysInMonth;
     final monthTitle =
@@ -875,8 +1084,11 @@ class _AddVisitSheetState extends State<AddVisitSheet> {
                           showCheckmark: false,
                           onSelected: (_) => setState(() {
                             _selectedDate = item.date;
-                            _calendarMonth =
-                                DateTime(item.date.year, item.date.month, 1);
+                            _calendarMonth = DateTime(
+                              item.date.year,
+                              item.date.month,
+                              1,
+                            );
                           }),
                           labelStyle: GoogleFonts.poppins(
                             fontSize: 0.75.rem,
@@ -1045,7 +1257,14 @@ class _AddVisitSheetState extends State<AddVisitSheet> {
   }
 
   Widget _buildVersusStep() {
-    final opponent = _versusOpponent;
+    final activePair = _apiVersusPairs.isNotEmpty
+        ? _apiVersusPairs[_versusPairIndex]
+        : null;
+    final leftTitle = activePair?.placeA.name ?? widget.placeName;
+    final leftSubtitle = activePair?.placeA.neighborhood ?? _districtLabel;
+    final rightTitle = activePair?.placeB.name ?? _versusOpponent.name;
+    final rightSubtitle =
+        activePair?.placeB.neighborhood ?? _versusOpponent.district;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1054,7 +1273,7 @@ class _AddVisitSheetState extends State<AddVisitSheet> {
           title: 'Which place do you prefer?',
           actionLabel: 'Skip',
           onBack: () => setState(() => _step = _AddVisitStep.main),
-          onAction: () => _completeVisit(versusChoice: null),
+          onAction: () => _completeVisit(versusChoice: null, skipped: true),
         ),
         Padding(
           padding: EdgeInsets.fromLTRB(1.5.rem, 0.75.rem, 1.5.rem, 1.5.rem),
@@ -1069,19 +1288,19 @@ class _AddVisitSheetState extends State<AddVisitSheet> {
                       children: [
                         Expanded(
                           child: _VersusPlaceCard(
-                            title: widget.placeName,
-                            subtitle: _districtLabel,
+                            title: leftTitle,
+                            subtitle: leftSubtitle,
                             onTap: () =>
-                                _completeVisit(versusChoice: widget.placeName),
+                                _completeVisit(versusChoice: leftTitle),
                           ),
                         ),
                         SizedBox(width: 0.75.rem),
                         Expanded(
                           child: _VersusPlaceCard(
-                            title: opponent.name,
-                            subtitle: opponent.district,
+                            title: rightTitle,
+                            subtitle: rightSubtitle,
                             onTap: () =>
-                                _completeVisit(versusChoice: opponent.name),
+                                _completeVisit(versusChoice: rightTitle),
                           ),
                         ),
                       ],
@@ -1179,8 +1398,9 @@ class _SentimentTile extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 1.5.rem,
                   fontWeight: FontWeight.w400,
-                  color:
-                      isSelected ? AppColors.onPrimary : AppColors.textPrimary,
+                  color: isSelected
+                      ? AppColors.onPrimary
+                      : AppColors.textPrimary,
                   height: 1.1,
                 ),
               ),
@@ -1192,85 +1412,13 @@ class _SentimentTile extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 0.75.rem,
                   fontWeight: FontWeight.w600,
-                  color:
-                      isSelected ? AppColors.onPrimary : AppColors.textPrimary,
+                  color: isSelected
+                      ? AppColors.onPrimary
+                      : AppColors.textPrimary,
                 ),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DetailActionRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  const _DetailActionRow({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8.0),
-      child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 0.625.rem),
-        child: Row(
-          children: [
-            Icon(icon, size: 18, color: AppColors.textPrimary),
-            SizedBox(width: 0.625.rem),
-            Expanded(
-              child: Text(
-                label,
-                style: GoogleFonts.poppins(
-                  fontSize: 0.875.rem,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ),
-            const Icon(
-              Icons.arrow_forward_rounded,
-              size: 18,
-              color: AppColors.textPrimary,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SmallValueChip extends StatelessWidget {
-  final String label;
-
-  const _SmallValueChip({required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: 0.625.rem,
-        vertical: 0.25.rem,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(100),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Text(
-        label,
-        style: GoogleFonts.poppins(
-          fontSize: 0.6875.rem,
-          fontWeight: FontWeight.w500,
-          color: AppColors.textSecondary,
         ),
       ),
     );

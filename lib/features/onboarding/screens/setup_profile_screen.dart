@@ -105,6 +105,9 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedCountry = CountryCodes.fromDeviceLocale(
+      WidgetsBinding.instance.platformDispatcher.locale,
+    );
     final user = AuthService.instance.currentUser;
     final apiUser = CredsApiService.instance.currentUser;
 

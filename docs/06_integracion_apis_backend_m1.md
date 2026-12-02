@@ -39,8 +39,36 @@ Swagger interactivo del servidor DEV: https://api-dev.getcreds.co/docs (cabecera
 | `POST` | `/v1/auth/social` | `socialAuth(...)` | `AuthService.signInWithGoogle()` (`AuthLandingScreen` / `SignInScreen`) |
 | `GET` | `/v1/users/check-username` | `checkUsernameAvailability(...)` | Disponible para verificación anticipada de `@username` |
 | `GET` | `/v1/users/activities/catalog` | `getActivitiesCatalog()` | `ActivitiesScreen` (`initState`) |
-| `PATCH` | `/v1/users/profile/setup` | `setupProfile(...)` | `SetupProfileScreen` (`Save and continue`) |
-| `PATCH` | `/v1/users/preferences` | `updatePreferences(...)` | `LocationPermissionScreen` y `ActivitiesScreen` |
+| `PATCH` | `/v1/users/profile/setup` | `setupProfile(...)` | `SetupProfileScreen` y `EditProfileScreen` (`07 Mi perfil`) |
+| `PATCH` | `/v1/users/preferences` | `updatePreferences(...)` | `LocationPermissionScreen`, `ActivitiesScreen` y `UsefulPermissionsScreen` |
+| `POST` | `/v1/users/me/devices` | `registerDeviceToken(...)` | `PushNotificationService` (registro FCM) |
+| `DELETE` | `/v1/users/me/devices` | `unregisterDeviceToken(...)` | `PushNotificationService` (logout / baja FCM) |
+| `GET` | `/v1/places/search` | `searchPlaces(...)` | `YourPlacesScreen` (buscador unificado) |
+| `POST` | `/v1/users/onboarding/duels/prepare` | `prepareOnboardingDuels(...)` | `YourPlacesScreen` |
+| `POST` | `/v1/users/onboarding/ranking` | `submitOnboardingRanking(...)` / `skipOnboardingRanking()` | `ComparePlacesScreen` / `YourPlacesScreen` |
+| `GET` | `/v1/users/me/ranking` | `getUserRanking()` | `MyProfileTab` y `ProfilePlacesScreen` (*Visited places*) |
+| `GET` | `/v1/users/suggestions` | `getSuggestions()` | `FollowSuggestionsScreen` y `FollowersFollowingScreen` |
+| `POST` | `/v1/users/onboarding/follows` | `completeOnboardingFollows(...)` | `FollowSuggestionsScreen` |
+| `POST` | `/v1/users/{targetUserId}/follow` | `followUser(...)` | `FollowersFollowingScreen` (`07 Mi perfil`) |
+| `DELETE` | `/v1/users/{targetUserId}/follow` | `unfollowUser(...)` | `FollowersFollowingScreen` (`07 Mi perfil`) |
+| `GET` | `/v1/users/invite-link` | `getInviteLink()` | `FollowSuggestionsScreen` e `InviteFriendsScreen` |
+| `POST` | `/v1/users/contacts/match` | `matchContacts(...)` | `FollowSuggestionsScreen` e `InviteFriendsScreen` |
+| `POST` | `/v1/users/invites` | `createUserInvite(...)` | `FollowSuggestionsScreen` e `InviteFriendsScreen` |
+| `POST` | `/v1/media/presign` | `presignMediaUpload(...)` / `uploadAvatarImage(...)` / `uploadVisitImage(...)` | `AddPhotoScreen`, `EditProfileScreen` y `AddVisitSheet` |
+| `DELETE` | `/v1/media` | `deleteMedia(...)` | Disponible para limpieza en Cloudflare R2 |
+| `GET` | `/v1/feed` | `getFeed(...)` | `HomeScreen` |
+| `POST` | `/v1/feed/{targetType}/{targetId}/like` | `likeFeedItem(...)` | `HomeScreen`, `PlaceDetailScreen` y `PostCommentsSheet` |
+| `DELETE` | `/v1/feed/{targetType}/{targetId}/like` | `unlikeFeedItem(...)` | `HomeScreen`, `PlaceDetailScreen` y `PostCommentsSheet` |
+| `GET` | `/v1/feed/{targetType}/{targetId}/comments` | `getFeedComments(...)` | `PostCommentsSheet` (`06/05.png`) |
+| `POST` | `/v1/feed/{targetType}/{targetId}/comments` | `addFeedComment(...)` | `PostCommentsSheet` (`06/05.png`) |
+| `POST` | `/v1/recommendations` | `createRecommendation(...)` | `NewRecommendationScreen` (*Ask your people*) |
+| `GET` | `/v1/visits/tags` | `getVisitTags(...)` | `AddVisitSheet` y `AddFavoriteSheet` |
+| `GET` | `/v1/visits/lists/catalog` | `getVisitListsCatalog()` | `AddVisitSheet` y `AddFavoriteSheet` |
+| `POST` | `/v1/visits` | `createVisit(...)` | `AddVisitSheet` |
+| `POST` | `/v1/visits/{visitId}/versus` | `submitVisitVersus(...)` | `AddVisitSheet` (paso *Versus*) |
+| `GET` | `/v1/favorites` | `getFavorites()` | `MyProfileTab` y `ProfilePlacesScreen` (*Favorites*) |
+| `POST` | `/v1/favorites` | `upsertFavorite(...)` | `AddFavoriteSheet` |
+| `DELETE` | `/v1/favorites/{placeId}` | `removeFavorite(...)` | `AddFavoriteSheet` (*Remove from favorites*) |
 
 ---
 
@@ -95,8 +123,20 @@ flutter run --dart-define=ENV=prod
 
 ---
 
-## 🔜 Pendientes Naturales para Siguientes PRs
+## 🗺️ Endpoints M2 Conectados (Feed, Visitas, Favoritos, Perfil y Mapa)
 
-1. **Persistencia local de tokens entre reinicios:** Almacenar `accessToken` y `refreshToken` con `flutter_secure_storage` y cargarlos en `CredsApiService.instance.setSession(...)` al iniciar la app para que `PreloadingScreen` los valide automáticamente vía `GET /v1/auth/me`.
-2. **Subida real de Avatar (`AddPhotoScreen`):** Conectar `MediaService` con un endpoint prefirmado S3/Cloudflare R2 en cuanto esté disponible en backend, pasando luego la URL retornada al campo `avatarUrl` de `PATCH /v1/users/profile/setup`.
-3. **Verificación en vivo de `@username`:** Usar `CredsApiService.instance.checkUsernameAvailability(...)` al perder foco o con debounce en `SetupProfileScreen` si se desea feedback previo al submit.
+| Módulo | Endpoint Backend (`/v1`) | Método en `CredsApiService` | Pantalla / Widget |
+| :--- | :--- | :--- | :--- |
+| **Feed** | `GET /v1/feed`, `POST/DELETE /v1/feed/{type}/{id}/like`, `GET/POST /v1/feed/{type}/{id}/comments` | `getFeed`, `likeFeedItem`, `unlikeFeedItem`, `getFeedComments`, `addFeedComment` | `HomeScreen`, `PostCommentsSheet` |
+| **Recomendaciones** | `POST /v1/recommendations` | `createRecommendation` | `NewRecommendationScreen` |
+| **Visitas & Versus** | `GET /v1/visits/tags`, `GET /v1/visits/lists/catalog`, `POST /v1/visits`, `POST /v1/visits/{id}/versus` | `getVisitTags`, `getVisitListsCatalog`, `createVisit`, `submitVisitVersus` | `AddVisitSheet` |
+| **Favoritos** | `GET /v1/favorites`, `POST /v1/favorites`, `DELETE /v1/favorites/{placeId}` | `getFavorites`, `upsertFavorite`, `removeFavorite` | `AddFavoriteSheet`, `MyListsTab` |
+| **Social & Perfil** | `POST/DELETE /v1/users/{id}/follow`, `GET /v1/users/me/ranking`, `POST /v1/users/invites`, `GET /v1/users/check-username`, `POST /v1/media/presign`, `DELETE /v1/media` | `followUser`, `unfollowUser`, `getUserRanking`, `createUserInvite`, `checkUsernameAvailability`, `uploadAvatarImage`, `uploadVisitImage`, `deleteMedia` | `MyProfileTab`, `EditProfileScreen`, `InviteFriendsScreen`, `ExploreSearchScreen` |
+| **Exploración (Mapa)** | `GET /v1/places/nearby`, `GET /v1/places/events/nearby`, `GET /v1/places/search` | `getNearbyPlaces`, `getNearbyEvents`, `searchPlaces` | `ExploreTab`, `ExploreSearchScreen` |
+
+---
+
+## 🔜 Pendientes Naturales de Backend para Futuros Sprints
+
+1. **Persistencia local de tokens entre reinicios:** Almacenar `accessToken` y `refreshToken` con `flutter_secure_storage` y cargarlos en `CredsApiService.instance.setSession(...)` al iniciar la app.
+2. **APIs futuras de Guías y Clubes:** Cuando el backend exponga endpoints dedicados para `Guides` (`08 Mi lista` / `06 Guias`) y `Clubs & Club Events` (`09 Mis clubes` / `13 Agregar Evento`), conectar `MyListsTab`, `CreateGuideWizardScreen`, `ClubsTab` y `AddEventWizardScreen` manteniendo su respaldo local actual.

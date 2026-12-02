@@ -8,11 +8,17 @@ import '../../../core/services/media_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/app_rem.dart';
-import '../../../shared/widgets/app_button.dart';
-import '../../../shared/widgets/app_header.dart';
+import '../../../shared/widgets/app_feed_post_card.dart';
+import '../../../shared/widgets/app_filter_chips.dart';
 import '../../../shared/widgets/user_avatar.dart';
 import '../../auth/services/auth_service.dart';
-import '../../splash/screens/presentacion.dart';
+import '../../clubs/screens/clubs_tab.dart';
+import '../../explore/screens/explore_tab.dart';
+import '../../lists/screens/my_lists_tab.dart';
+import '../../places/screens/place_detail_screen.dart';
+import '../../places/widgets/post_comments_sheet.dart';
+import '../../profile/screens/my_profile_tab.dart';
+import '../../profile/screens/profile_social_screens.dart';
 import '../models/home_feed_item.dart';
 import '../widgets/add_favorite_sheet.dart';
 import '../widgets/add_visit_sheet.dart';
@@ -35,17 +41,12 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  static const List<String> _filters = [
-    'All',
-    'Following',
-    'For you',
-  ];
+  static const List<String> _filters = ['All', 'Following', 'For you'];
 
   int _selectedNavIndex = 0;
   String _selectedFilter = 'All';
   late List<HomeFeedItem> _feedItems;
   bool _isLoadingFeed = false;
-  bool _isSigningOut = false;
 
   @override
   void initState() {
@@ -71,12 +72,22 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!CredsApiService.instance.hasSession) return;
     setState(() => _isLoadingFeed = true);
     try {
-      final items = await CredsApiService.instance.getFeed(
+      final feedFuture = CredsApiService.instance.getFeed(
         tab: _feedTabParamForFilter(_selectedFilter),
       );
+      final favoritesFuture = CredsApiService.instance
+          .getFavorites()
+          .catchError((_) => const <CredsFavoriteItem>[]);
+
+      final results = await Future.wait([feedFuture, favoritesFuture]);
       if (!mounted) return;
+
+      final items = results[0] as List<HomeFeedItem>;
+      final favorites = results[1] as List<CredsFavoriteItem>;
+      final hydratedItems = _hydrateFeedWithFavorites(items, favorites);
+
       setState(() {
-        _feedItems = items;
+        _feedItems = hydratedItems;
         _isLoadingFeed = false;
       });
     } on CredsApiException catch (e) {
@@ -92,6 +103,45 @@ class _HomeScreenState extends State<HomeScreen> {
         AppFeedback.showError(context, e.message);
       }
     }
+  }
+
+  List<HomeFeedItem> _hydrateFeedWithFavorites(
+    List<HomeFeedItem> items,
+    List<CredsFavoriteItem> favorites,
+  ) {
+    if (favorites.isEmpty) return items;
+
+    final byPlaceId = <String, CredsFavoriteItem>{};
+    final byPlaceName = <String, CredsFavoriteItem>{};
+    for (final fav in favorites) {
+      if (fav.placeId.trim().isNotEmpty) {
+        byPlaceId[fav.placeId.trim()] = fav;
+      }
+      final nameKey = fav.place.name.trim().toLowerCase();
+      if (nameKey.isNotEmpty) {
+        byPlaceName[nameKey] = fav;
+      }
+    }
+
+    return items.map((item) {
+      final fav =
+          (item.placeId != null ? byPlaceId[item.placeId!.trim()] : null) ??
+          byPlaceName[item.placeName.trim().toLowerCase()];
+      if (fav == null) return item;
+
+      return item.copyWith(
+        isBookmarked: true,
+        favoriteList: _formatCatalogLabel(fav.listCode),
+        favoriteTags: fav.tagCodes.map(_formatCatalogLabel).toList(),
+        favoriteNotes: fav.notes,
+      );
+    }).toList();
+  }
+
+  String _formatCatalogLabel(String rawCode) {
+    final cleaned = rawCode.trim().replaceAll('_', ' ');
+    if (cleaned.isEmpty) return 'Favorites';
+    return cleaned[0].toUpperCase() + cleaned.substring(1);
   }
 
   /// Obtiene el nombre completo del usuario logeado (o respaldo legible).
@@ -124,7 +174,9 @@ class _HomeScreenState extends State<HomeScreen> {
         .toList();
     if (parts.isEmpty) return 'CR';
     if (parts.length == 1) {
-      return parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase();
+      return parts.first
+          .substring(0, parts.first.length >= 2 ? 2 : 1)
+          .toUpperCase();
     }
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
@@ -147,7 +199,8 @@ class _HomeScreenState extends State<HomeScreen> {
       return apiUsername;
     }
 
-    final email = CredsApiService.instance.currentUser?.email ??
+    final email =
+        CredsApiService.instance.currentUser?.email ??
         AuthService.instance.currentUser?.email;
     if (email != null && email.contains('@')) {
       final prefix = email.split('@').first.trim();
@@ -201,6 +254,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final result = await AddVisitSheet.show(
       context,
+      placeId: item.placeId,
       placeName: item.placeName,
       placeSubtitle: subtitle,
       fullLocation: item.location,
@@ -261,18 +315,43 @@ class _HomeScreenState extends State<HomeScreen> {
         .toList();
   }
 
-  void _toggleLike(String id) {
+  Future<void> _toggleLike(HomeFeedItem target) async {
     HapticFeedback.selectionClick();
+    final nextLiked = !target.isLiked;
     setState(() {
       _feedItems = _feedItems.map((item) {
-        if (item.id != id) return item;
-        final nextLiked = !item.isLiked;
+        if (item.id != target.id) return item;
         return item.copyWith(
           isLiked: nextLiked,
           likesCount: nextLiked ? item.likesCount + 1 : item.likesCount - 1,
         );
       }).toList();
     });
+
+    if (!CredsApiService.instance.hasSession) return;
+    try {
+      if (nextLiked) {
+        await CredsApiService.instance.likeFeedItem(
+          targetType: target.targetType,
+          targetId: target.id,
+        );
+      } else {
+        await CredsApiService.instance.unlikeFeedItem(
+          targetType: target.targetType,
+          targetId: target.id,
+        );
+      }
+    } on CredsApiException catch (e) {
+      if (!e.isNetworkOrOfflineError && mounted) {
+        setState(() {
+          _feedItems = _feedItems.map((item) {
+            if (item.id != target.id) return item;
+            return target;
+          }).toList();
+        });
+        AppFeedback.showError(context, e.message);
+      }
+    }
   }
 
   Future<void> _toggleBookmark(HomeFeedItem target) async {
@@ -280,6 +359,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final primaryCategory = target.activitiesText.split(',').first.trim();
     final result = await AddFavoriteSheet.show(
       context,
+      placeId: target.placeId,
       placeName: target.placeName,
       placeCategory: primaryCategory.isNotEmpty ? primaryCategory : 'Gym',
       fullLocation: target.location,
@@ -326,53 +406,48 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Future<void> _handleSignOut() async {
-    setState(() => _isSigningOut = true);
-    try {
-      await AuthService.instance.signOut();
-      if (!mounted) return;
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const PresentationScreen()),
-        (route) => false,
-      );
-    } catch (e) {
-      if (!mounted) return;
-      AppFeedback.showError(context, 'Could not sign out: $e');
-      setState(() => _isSigningOut = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final userName = _resolveLoggedUserName();
+    final username = _resolveLoggedUsername(userName);
     final initials = _extractInitials(userName);
     final customPhoto = AuthService.instance.customPhoto;
     final photoUrl = _resolveProfilePhotoUrl();
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: _buildAppBar(),
+      appBar: _selectedNavIndex == 0 ? _buildAppBar() : null,
       body: SafeArea(
         child: IndexedStack(
           index: _selectedNavIndex,
           children: [
             _buildHomeFeedTab(
               userName: userName,
+              username: username,
               initials: initials,
               customPhoto: customPhoto,
               photoUrl: photoUrl,
             ),
-            _buildMyListsTab(),
-            _buildPlaceholderTab(
-              title: 'Log',
-              description: 'Log a workout visit and rank your favorite spots.',
+            MyListsTab(
+              bookmarkedFeedItems: _feedItems
+                  .where((item) => item.isBookmarked)
+                  .toList(),
+              onToggleFeedBookmark: _toggleBookmark,
             ),
-            _buildPlaceholderTab(
-              title: 'Community',
-              description: 'Connect with friends and see their latest workouts.',
+            ExploreTab(
+              currentUserHandle: username,
+              externalBookmarkedNames: _feedItems
+                  .where((item) => item.isBookmarked)
+                  .map((item) => item.placeName)
+                  .toSet(),
             ),
-            _buildProfileTab(
+            ClubsTab(
+              currentUserName: userName,
+              currentUserInitials: initials,
+            ),
+            MyProfileTab(
               userName: userName,
+              handle: username,
               initials: initials,
               customPhoto: customPhoto,
               photoUrl: photoUrl,
@@ -428,6 +503,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildHomeFeedTab({
     required String userName,
+    required String username,
     required String initials,
     required PickedImage? customPhoto,
     required String? photoUrl,
@@ -445,84 +521,113 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         padding: EdgeInsets.fromLTRB(1.5.rem, 0.5.rem, 1.5.rem, 1.5.rem),
         children: [
-        // 1. Banner oscuro "Invite 5 friends"
-        _buildInviteBanner(),
+          // 1. Banner oscuro "Invite 5 friends"
+          _buildInviteBanner(handle: username),
 
-        SizedBox(height: 1.125.rem),
+          SizedBox(height: 1.125.rem),
 
-        // 2. Fila de usuario logeado + "Ask for recommendations"
-        _buildRecommendationsComposer(
-          userName: userName,
-          initials: initials,
-          customPhoto: customPhoto,
-          photoUrl: photoUrl,
-        ),
-
-        SizedBox(height: 1.0.rem),
-
-        // 3. Filtros horizontales
-        _buildFilterChips(),
-
-        SizedBox(height: 1.0.rem),
-
-        // 4. Tarjetas del feed
-        if (_isLoadingFeed)
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: 2.5.rem),
-            child: const Center(
-              child: CircularProgressIndicator(
-                color: AppColors.primaryAction,
-              ),
-            ),
-          )
-        else if (visibleItems.isEmpty)
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: 2.5.rem),
-            child: Center(
-              child: Text(
-                'No posts in $_selectedFilter yet.',
-                style: GoogleFonts.poppins(
-                  fontSize: 0.875.rem,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ),
-          )
-        else
-          ...visibleItems.map(
-            (item) => Padding(
-              padding: EdgeInsets.only(bottom: 1.0.rem),
-              child: _FeedPostCard(
-                item: item,
-                onLikeTap: () => _toggleLike(item.id),
-                onBookmarkTap: () => _toggleBookmark(item),
-                onAddTap: () => _openAddVisitFlow(
-                  item: item,
-                  userName: userName,
-                  initials: initials,
-                  customPhoto: customPhoto,
-                  photoUrl: photoUrl,
-                ),
-                onCommentTap: () =>
-                    AppFeedback.show(context, 'Comments coming soon'),
-                onShareTap: () =>
-                    AppFeedback.show(context, 'Share coming soon'),
-              ),
-            ),
+          // 2. Fila de usuario logeado + "Ask for recommendations"
+          _buildRecommendationsComposer(
+            userName: userName,
+            initials: initials,
+            customPhoto: customPhoto,
+            photoUrl: photoUrl,
           ),
-      ],
+
+          SizedBox(height: 1.0.rem),
+
+          // 3. Filtros horizontales
+          _buildFilterChips(),
+
+          SizedBox(height: 1.0.rem),
+
+          // 4. Tarjetas del feed
+          if (_isLoadingFeed)
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 2.5.rem),
+              child: const Center(
+                child: CircularProgressIndicator(
+                  color: AppColors.primaryAction,
+                ),
+              ),
+            )
+          else if (visibleItems.isEmpty)
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 2.5.rem),
+              child: Center(
+                child: Text(
+                  'No posts in $_selectedFilter yet.',
+                  style: GoogleFonts.poppins(
+                    fontSize: 0.875.rem,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            )
+          else
+            ...visibleItems.map(
+              (item) => Padding(
+                padding: EdgeInsets.only(bottom: 1.0.rem),
+                child: AppFeedPostCard(
+                  item: item,
+                  onPlaceTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => PlaceDetailScreen(
+                        placeId: item.placeId,
+                        placeName: item.placeName,
+                        location: item.location,
+                        initiallyBookmarked: item.isBookmarked,
+                      ),
+                    ),
+                  ),
+                  onLikeTap: () => _toggleLike(item),
+                  onBookmarkTap: () => _toggleBookmark(item),
+                  onAddTap: () => _openAddVisitFlow(
+                    item: item,
+                    userName: userName,
+                    initials: initials,
+                    customPhoto: customPhoto,
+                    photoUrl: photoUrl,
+                  ),
+                  onCommentTap: () async {
+                    final added = await PostCommentsSheet.show(
+                      context,
+                      item: item,
+                      currentUserInitials: initials,
+                      currentUserName: userName,
+                    );
+                    if (added > 0 && mounted) {
+                      setState(() {
+                        _feedItems = _feedItems.map((it) {
+                          if (it.id != item.id) return it;
+                          return it.copyWith(
+                            commentsCount: it.commentsCount + added,
+                          );
+                        }).toList();
+                      });
+                    }
+                  },
+                  onShareTap: () =>
+                      AppFeedback.show(context, 'Share coming soon'),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
 
-  Widget _buildInviteBanner() {
+  Widget _buildInviteBanner({required String handle}) {
     return Material(
       color: AppColors.primaryAction,
       borderRadius: BorderRadius.circular(16.0),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () =>
-            AppFeedback.show(context, 'Invite friends flow coming soon'),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => InviteFriendsScreen(handle: handle),
+          ),
+        ),
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: 1.25.rem,
@@ -621,317 +726,15 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildFilterChips() {
-    return SizedBox(
-      height: 2.25.rem, // 36 px
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        itemCount: _filters.length,
-        separatorBuilder: (_, _) => SizedBox(width: 0.5.rem),
-        itemBuilder: (context, index) {
-          final filter = _filters[index];
-          final isSelected = filter == _selectedFilter;
-          return GestureDetector(
-            onTap: () {
-              HapticFeedback.selectionClick();
-              setState(() => _selectedFilter = filter);
-              if (CredsApiService.instance.hasSession) {
-                _loadFeed();
-              }
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              padding: EdgeInsets.symmetric(
-                horizontal: 0.9375.rem,
-                vertical: 0.4375.rem,
-              ),
-              decoration: BoxDecoration(
-                color: isSelected ? AppColors.primaryAction : AppColors.surface,
-                borderRadius: BorderRadius.circular(20.0),
-                border: Border.all(
-                  color: isSelected ? AppColors.primaryAction : AppColors.border,
-                  width: 1.0,
-                ),
-              ),
-              child: Center(
-                child: Text(
-                  filter,
-                  style: GoogleFonts.poppins(
-                    fontSize: 0.8125.rem, // 13 px
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                    color: isSelected
-                        ? AppColors.onPrimary
-                        : AppColors.textSecondary,
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildMyListsTab() {
-    final savedItems = _feedItems.where((item) => item.isBookmarked).toList();
-    if (savedItems.isEmpty) {
-      return _buildPlaceholderTab(
-        title: 'My lists',
-        description: 'Tap the bookmark icon on any place to save it to your favorites.',
-      );
-    }
-
-    return ListView(
-      physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(1.5.rem, 0.75.rem, 1.5.rem, 1.5.rem),
-      children: [
-        Text(
-          'Saved favorites',
-          style: GoogleFonts.poppins(
-            fontSize: 1.125.rem,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        SizedBox(height: 0.75.rem),
-        ...savedItems.map((item) {
-          final listLabel = item.favoriteList ?? 'Favorites';
-          final displayTags =
-              item.favoriteTags.isNotEmpty ? item.favoriteTags : item.tags;
-          final displayNotes = (item.favoriteNotes ?? '').trim();
-
-          return Padding(
-            padding: EdgeInsets.only(bottom: 0.75.rem),
-            child: Material(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16.0),
-              child: InkWell(
-                onTap: () => _toggleBookmark(item),
-                borderRadius: BorderRadius.circular(16.0),
-                child: Container(
-                  padding: EdgeInsets.all(1.0.rem),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16.0),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              item.placeName,
-                              style: GoogleFonts.poppins(
-                                fontSize: 0.9375.rem,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 0.625.rem,
-                              vertical: 0.25.rem,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.inputSurface,
-                              borderRadius: BorderRadius.circular(100),
-                            ),
-                            child: Text(
-                              listLabel,
-                              style: GoogleFonts.poppins(
-                                fontSize: 0.6875.rem,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                          SizedBox(width: 0.375.rem),
-                          const Icon(
-                            Icons.bookmark_rounded,
-                            size: 20,
-                            color: AppColors.primaryAction,
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 0.25.rem),
-                      Text(
-                        item.location,
-                        style: GoogleFonts.poppins(
-                          fontSize: 0.75.rem,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      if (displayTags.isNotEmpty) ...[
-                        SizedBox(height: 0.5.rem),
-                        Wrap(
-                          spacing: 0.375.rem,
-                          runSpacing: 0.375.rem,
-                          children: displayTags
-                              .map(
-                                (tag) => Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 0.625.rem,
-                                    vertical: 0.1875.rem,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.surface,
-                                    borderRadius: BorderRadius.circular(100),
-                                    border: Border.all(color: AppColors.border),
-                                  ),
-                                  child: Text(
-                                    tag,
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 0.6875.rem,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                        ),
-                      ],
-                      if (displayNotes.isNotEmpty) ...[
-                        SizedBox(height: 0.5.rem),
-                        Text(
-                          displayNotes,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
-                            fontSize: 0.75.rem,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          );
-        }),
-      ],
-    );
-  }
-
-  Widget _buildPlaceholderTab({
-    required String title,
-    required String description,
-  }) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 1.5.rem),
-      child: Center(
-        child: AppHeader.centered(
-          title: title,
-          description: description,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildProfileTab({
-    required String userName,
-    required String initials,
-    required PickedImage? customPhoto,
-    required String? photoUrl,
-  }) {
-    final apiUser = CredsApiService.instance.currentUser;
-    final firebaseUser = AuthService.instance.currentUser;
-    final subtitleLabel = apiUser?.username != null && apiUser!.username!.isNotEmpty
-        ? '@${apiUser.username}'
-        : (apiUser?.email ?? firebaseUser?.email ?? 'Creds member');
-    final activities = apiUser?.activities ?? const <String>[];
-
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 1.5.rem),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(height: 1.5.rem),
-          Row(
-            children: [
-              UserAvatar(
-                size: 4.0.rem, // 64 px
-                initials: initials,
-                customPhoto: customPhoto,
-                photoUrl: photoUrl,
-              ),
-              SizedBox(width: 1.0.rem),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      userName,
-                      style: GoogleFonts.poppins(
-                        fontSize: 1.25.rem, // 20 px
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    SizedBox(height: 0.125.rem),
-                    Text(
-                      subtitleLabel,
-                      style: GoogleFonts.poppins(
-                        fontSize: 0.875.rem,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (activities.isNotEmpty) ...[
-            SizedBox(height: 1.5.rem),
-            Text(
-              'Activities',
-              style: GoogleFonts.poppins(
-                fontSize: 0.875.rem,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            SizedBox(height: 0.5.rem),
-            Wrap(
-              spacing: 0.5.rem,
-              runSpacing: 0.5.rem,
-              children: activities
-                  .map(
-                    (code) => Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 0.75.rem,
-                        vertical: 0.375.rem,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.inputSurface,
-                        borderRadius: BorderRadius.circular(100),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Text(
-                        code.replaceAll('_', ' '),
-                        style: GoogleFonts.poppins(
-                          fontSize: 0.75.rem,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                  )
-                  .toList(),
-            ),
-          ],
-          const Spacer(),
-          AppButton(
-            text: 'Sign out',
-            variant: AppButtonVariant.outline,
-            isLoading: _isSigningOut,
-            onPressed: _handleSignOut,
-          ),
-          SizedBox(height: 1.25.rem),
-        ],
-      ),
+    return AppFilterChips(
+      options: _filters,
+      selected: _selectedFilter,
+      onSelected: (filter) {
+        setState(() => _selectedFilter = filter);
+        if (CredsApiService.instance.hasSession) {
+          _loadFeed();
+        }
+      },
     );
   }
 
@@ -939,9 +742,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.background,
-        border: Border(
-          top: BorderSide(color: AppColors.border, width: 0.8),
-        ),
+        border: Border(top: BorderSide(color: AppColors.border, width: 0.8)),
       ),
       child: BottomNavigationBar(
         currentIndex: _selectedNavIndex,
@@ -970,9 +771,9 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'My lists',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.add_circle_outline_rounded),
-            activeIcon: Icon(Icons.add_circle_rounded),
-            label: 'Log',
+            icon: Icon(Icons.explore_outlined),
+            activeIcon: Icon(Icons.explore_rounded),
+            label: 'Explore',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.groups_outlined),
@@ -983,343 +784,6 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icon(Icons.person_outline_rounded),
             activeIcon: Icon(Icons.person_rounded),
             label: 'Profile',
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Tarjeta individual del feed de Home (`03 Home/01.png`).
-class _FeedPostCard extends StatefulWidget {
-  final HomeFeedItem item;
-  final VoidCallback onLikeTap;
-  final VoidCallback onBookmarkTap;
-  final VoidCallback onAddTap;
-  final VoidCallback onCommentTap;
-  final VoidCallback onShareTap;
-
-  const _FeedPostCard({
-    required this.item,
-    required this.onLikeTap,
-    required this.onBookmarkTap,
-    required this.onAddTap,
-    required this.onCommentTap,
-    required this.onShareTap,
-  });
-
-  @override
-  State<_FeedPostCard> createState() => _FeedPostCardState();
-}
-
-class _FeedPostCardState extends State<_FeedPostCard> {
-  bool _isExpanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final item = widget.item;
-
-    return Container(
-      padding: EdgeInsets.all(1.0.rem),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(color: AppColors.border, width: 1.0),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 1. Cabecera: Avatar, título "X rated Y", badge rating y botón '+'
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              UserAvatar(
-                size: 2.5.rem, // 40 px
-                initials: item.authorInitials,
-              ),
-              SizedBox(width: 0.75.rem),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${item.authorName} ${item.actionVerb} ${item.placeName}',
-                      style: GoogleFonts.poppins(
-                        fontSize: 0.875.rem, // 14 px
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    if (item.rating > 0) ...[
-                      SizedBox(height: 0.25.rem),
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 0.5.rem,
-                          vertical: 0.125.rem,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.inputSurface,
-                          borderRadius: BorderRadius.circular(8.0),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.star_rounded,
-                              size: 13,
-                              color: AppColors.iconSecondary,
-                            ),
-                            SizedBox(width: 0.25.rem),
-                            Text(
-                              item.rating.toStringAsFixed(1),
-                              style: GoogleFonts.poppins(
-                                fontSize: 0.75.rem,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              IconButton(
-                onPressed: widget.onAddTap,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                icon: const Icon(
-                  Icons.add_circle_outline_rounded,
-                  color: AppColors.textPrimary,
-                  size: 24,
-                ),
-              ),
-            ],
-          ),
-
-          SizedBox(height: 0.75.rem),
-
-          // 2. Ubicación
-          Row(
-            children: [
-              const Icon(
-                Icons.location_on_outlined,
-                size: 15,
-                color: AppColors.textSecondary,
-              ),
-              SizedBox(width: 0.25.rem),
-              Expanded(
-                child: Text(
-                  item.location,
-                  style: GoogleFonts.poppins(
-                    fontSize: 0.75.rem, // 12 px
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          SizedBox(height: 0.625.rem),
-
-          // 3. Tags (Fun, Great service, TOP classes)
-          Wrap(
-            spacing: 0.375.rem,
-            runSpacing: 0.375.rem,
-            children: item.tags
-                .map(
-                  (tag) => Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 0.625.rem,
-                      vertical: 0.25.rem,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(14.0),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Text(
-                      tag,
-                      style: GoogleFonts.poppins(
-                        fontSize: 0.75.rem,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                )
-                .toList(),
-          ),
-
-          SizedBox(height: 0.75.rem),
-
-          // 4. Activities
-          RichText(
-            text: TextSpan(
-              style: GoogleFonts.poppins(
-                fontSize: 0.8125.rem,
-                color: AppColors.textPrimary,
-              ),
-              children: [
-                const TextSpan(
-                  text: 'Activities: ',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                TextSpan(text: item.activitiesText),
-              ],
-            ),
-          ),
-
-          SizedBox(height: 0.5.rem),
-
-          // 5. Notas con See more / See less
-          GestureDetector(
-            onTap: () => setState(() => _isExpanded = !_isExpanded),
-            child: RichText(
-              maxLines: _isExpanded ? null : 2,
-              overflow:
-                  _isExpanded ? TextOverflow.visible : TextOverflow.ellipsis,
-              text: TextSpan(
-                style: GoogleFonts.poppins(
-                  fontSize: 0.8125.rem, // 13 px
-                  color: AppColors.textPrimary,
-                  height: 1.4,
-                ),
-                children: [
-                  const TextSpan(
-                    text: 'Notes: ',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  TextSpan(text: '${item.notes} '),
-                  TextSpan(
-                    text: _isExpanded ? 'See less' : 'See more',
-                    style: const TextStyle(color: AppColors.textMuted),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          SizedBox(height: 0.75.rem),
-
-          // 6. Galería horizontal de placeholders de fotos
-          SizedBox(
-            height: 5.25.rem, // 84 px
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              itemCount: 3,
-              separatorBuilder: (_, _) => SizedBox(width: 0.5.rem),
-              itemBuilder: (_, _) => Container(
-                width: 7.75.rem, // 124 px
-                decoration: BoxDecoration(
-                  color: AppColors.inputSurface,
-                  borderRadius: BorderRadius.circular(12.0),
-                ),
-              ),
-            ),
-          ),
-
-          SizedBox(height: 0.75.rem),
-
-          // 7. Barra de interacción social + bookmark
-          Row(
-            children: [
-              InkWell(
-                onTap: widget.onLikeTap,
-                borderRadius: BorderRadius.circular(8.0),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 0.25.rem),
-                  child: Row(
-                    children: [
-                      Icon(
-                        item.isLiked
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        size: 20,
-                        color: item.isLiked
-                            ? AppColors.error
-                            : AppColors.textPrimary,
-                      ),
-                      SizedBox(width: 0.375.rem),
-                      Text(
-                        '${item.likesCount}',
-                        style: GoogleFonts.poppins(
-                          fontSize: 0.8125.rem,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              SizedBox(width: 1.0.rem),
-              InkWell(
-                onTap: widget.onCommentTap,
-                borderRadius: BorderRadius.circular(8.0),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 0.25.rem),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.chat_bubble_outline_rounded,
-                        size: 19,
-                        color: AppColors.textPrimary,
-                      ),
-                      SizedBox(width: 0.375.rem),
-                      Text(
-                        '${item.commentsCount}',
-                        style: GoogleFonts.poppins(
-                          fontSize: 0.8125.rem,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              SizedBox(width: 1.0.rem),
-              InkWell(
-                onTap: widget.onShareTap,
-                borderRadius: BorderRadius.circular(8.0),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 0.25.rem),
-                  child: const Icon(
-                    Icons.ios_share_rounded,
-                    size: 19,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              InkWell(
-                onTap: widget.onBookmarkTap,
-                borderRadius: BorderRadius.circular(8.0),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 0.25.rem),
-                  child: Icon(
-                    item.isBookmarked
-                        ? Icons.bookmark_rounded
-                        : Icons.bookmark_border_rounded,
-                    size: 21,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          SizedBox(height: 0.375.rem),
-
-          // 8. Timestamp
-          Text(
-            item.timestampLabel,
-            style: GoogleFonts.poppins(
-              fontSize: 0.75.rem, // 12 px
-              color: AppColors.textMuted,
-            ),
           ),
         ],
       ),
