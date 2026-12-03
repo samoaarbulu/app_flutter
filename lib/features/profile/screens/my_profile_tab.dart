@@ -44,6 +44,7 @@ class _MyProfileTabState extends State<MyProfileTab> {
   String? _photoUrl;
   int _visitedCount = 36;
   int _favoritesCount = 18;
+  Map<String, dynamic>? _monthlySummary;
   late List<HomeFeedItem> _myActivityItems;
 
   @override
@@ -81,13 +82,40 @@ class _MyProfileTabState extends State<MyProfileTab> {
       final results = await Future.wait([
         CredsApiService.instance.getUserRanking(),
         CredsApiService.instance.getFavorites(),
+        CredsApiService.instance.getMonthlySummary(),
+        CredsApiService.instance.getMyActivity(),
       ]);
       if (!mounted) return;
       final ranking = results[0] as CredsUserRankingResponse;
       final favs = results[1] as List<CredsFavoriteItem>;
+      final summary = results[2] as Map<String, dynamic>;
+      final activities = results[3] as List<Map<String, dynamic>>;
       setState(() {
         _visitedCount = ranking.items.length;
         _favoritesCount = favs.length;
+        _monthlySummary = summary;
+        if (activities.isNotEmpty) {
+          _myActivityItems = activities
+              .map(
+                (a) => HomeFeedItem(
+                  id: (a['id'] ?? '') as String,
+                  authorName: _displayName,
+                  authorInitials: widget.initials,
+                  actionVerb: (a['type'] ?? 'visit') as String,
+                  placeName: (a['placeName'] ?? 'Spot') as String,
+                  rating: (a['score'] as num?)?.toDouble() ?? 8.5,
+                  location: CredsApiService.instance.currentUser?.primaryCity ?? 'Miami',
+                  tags: const <String>[],
+                  notes: '',
+                  activitiesText: '',
+                  likesCount: 0,
+                  commentsCount: 0,
+                  timestampLabel: 'Recent',
+                  category: 'All',
+                ),
+              )
+              .toList();
+        }
       });
     } on CredsApiException {
       // Conserva contadores de respaldo si está offline
@@ -409,11 +437,16 @@ class _MyProfileTabState extends State<MyProfileTab> {
   }
 
   Widget _buildMonthlySummary() {
+    final monthLabel = (_monthlySummary?['month'] as String?) ?? 'November 2026';
+    final topPlace = (_monthlySummary?['topPlaceName'] as String?) ?? 'Jesús María';
+    final visitsCount = (_monthlySummary?['visitsThisMonth'] as num?)?.toInt() ?? 12;
+    final rankedCount = (_monthlySummary?['newPlacesRanked'] as num?)?.toInt() ?? 7;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'November 2026',
+          monthLabel,
           style: GoogleFonts.poppins(
             fontSize: 1.0.rem,
             fontWeight: FontWeight.w700,
@@ -434,7 +467,7 @@ class _MyProfileTabState extends State<MyProfileTab> {
           child: Column(
             children: [
               Text(
-                'Your most visited area',
+                'Your top spot',
                 style: GoogleFonts.poppins(
                   fontSize: 0.75.rem,
                   color: AppColors.textSecondary,
@@ -442,7 +475,7 @@ class _MyProfileTabState extends State<MyProfileTab> {
               ),
               SizedBox(height: 0.25.rem),
               Text(
-                'Jesús María',
+                topPlace,
                 style: GoogleFonts.poppins(
                   fontSize: 1.375.rem,
                   fontWeight: FontWeight.w700,
@@ -451,7 +484,7 @@ class _MyProfileTabState extends State<MyProfileTab> {
               ),
               SizedBox(height: 0.25.rem),
               Text(
-                '7 of your 12 visits this month',
+                '$rankedCount ranked · $visitsCount visits this month',
                 style: GoogleFonts.poppins(
                   fontSize: 0.75.rem,
                   color: AppColors.textSecondary,

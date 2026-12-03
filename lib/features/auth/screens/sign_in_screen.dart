@@ -86,6 +86,93 @@ class _SignInScreenState extends State<SignInScreen> {
       _validateEmail(_emailController.text) == null &&
       _validatePassword(_passwordController.text) == null;
 
+  Future<void> _showForgotPasswordDialog() async {
+    final emailCtrl = TextEditingController(text: _emailController.text.trim());
+    final codeCtrl = TextEditingController();
+    final passCtrl = TextEditingController();
+    bool codeSent = false;
+    bool busy = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          title: const Text('Reset password'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: emailCtrl,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(labelText: 'Email'),
+              ),
+              if (codeSent) ...[
+                TextField(
+                  controller: codeCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: '6-digit OTP code'),
+                ),
+                TextField(
+                  controller: passCtrl,
+                  obscureText: true,
+                  decoration: const InputDecoration(labelText: 'New password'),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy ? null : () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      final email = emailCtrl.text.trim();
+                      if (_validateEmail(email) != null) {
+                        AppFeedback.showError(context, 'Enter a valid email');
+                        return;
+                      }
+                      setModalState(() => busy = true);
+                      try {
+                        if (!codeSent) {
+                          await CredsApiService.instance.forgotPassword(email);
+                          setModalState(() {
+                            codeSent = true;
+                            busy = false;
+                          });
+                        } else {
+                          await CredsApiService.instance.resetPassword(
+                            email: email,
+                            code: codeCtrl.text.trim(),
+                            newPassword: passCtrl.text,
+                          );
+                          if (!ctx.mounted) return;
+                          Navigator.of(ctx).pop();
+                          if (mounted) {
+                            AppFeedback.showSuccess(
+                              context,
+                              'Password updated. Sign in now.',
+                            );
+                          }
+                        }
+                      } on CredsApiException catch (e) {
+                        setModalState(() => busy = false);
+                        if (mounted) AppFeedback.showError(context, e.message);
+                      } catch (e) {
+                        setModalState(() => busy = false);
+                        if (mounted) AppFeedback.showError(context, '$e');
+                      }
+                    },
+              child: Text(codeSent ? 'Save password' : 'Send code'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _handleSignIn() async {
     if (!_isFormValid) {
       AppFeedback.showError(context, 'Please check your email and password');
@@ -219,10 +306,7 @@ class _SignInScreenState extends State<SignInScreen> {
                       SizedBox(height: 0.75.rem),
 
                       GestureDetector(
-                        onTap: () => AppFeedback.show(
-                          context,
-                          'Password recovery coming soon',
-                        ),
+                        onTap: _showForgotPasswordDialog,
                         child: Text(
                           'Forgot your password?',
                           style: GoogleFonts.poppins(

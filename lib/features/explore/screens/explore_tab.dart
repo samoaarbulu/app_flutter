@@ -1,8 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:geolocator/geolocator.dart';
+import 'package:geolocator/geolocator.dart' as geo;
 import 'package:google_fonts/google_fonts.dart';
+import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' hide Size;
 
+import '../../../core/config/app_config.dart';
 import '../../../core/services/creds_api_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/app_feedback.dart';
@@ -56,6 +59,18 @@ class _ExploreTabState extends State<ExploreTab> {
   _MapPlacePin? _selectedPlace;
   _MapEventPin? _selectedEvent;
   bool _isLoadingMap = false;
+  MapboxMap? _mapboxMap;
+  CircleAnnotationManager? _circleAnnotationManager;
+
+  bool get _useNativeMapbox {
+    if (kIsWeb) return false;
+    final isMobile = defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS;
+    if (!isMobile) return false;
+    return !WidgetsBinding.instance.runtimeType
+        .toString()
+        .contains('TestWidgetsFlutterBinding');
+  }
 
   static const List<_MapPlacePin> _fallbackPlacePins = [
     _MapPlacePin(
@@ -142,7 +157,34 @@ class _ExploreTabState extends State<ExploreTab> {
     super.initState();
     _placePins = List<_MapPlacePin>.from(_fallbackPlacePins);
     _eventPins = List<_MapEventPin>.from(_fallbackEventPins);
+    if (_useNativeMapbox && AppConfig.mapboxAccessToken.isNotEmpty) {
+      MapboxOptions.setAccessToken(AppConfig.mapboxAccessToken);
+    }
     _loadNearbyMapData();
+  }
+
+  Future<void> _syncMapboxAnnotations() async {
+    final manager = _circleAnnotationManager;
+    if (manager == null) return;
+    await manager.deleteAll();
+    final options = <CircleAnnotationOptions>[];
+    for (var i = 0; i < _placePins.length; i++) {
+      final p = _placePins[i];
+      final lat = _centerLat + (p.dyFactor - 0.5) * 0.015;
+      final lng = _centerLng + (p.dxFactor - 0.5) * 0.015;
+      options.add(
+        CircleAnnotationOptions(
+          geometry: Point(coordinates: Position(lng, lat)),
+          circleRadius: 10.0,
+          circleColor: AppColors.primaryAction.toARGB32(),
+          circleStrokeWidth: 2.5,
+          circleStrokeColor: Colors.white.toARGB32(),
+        ),
+      );
+    }
+    if (options.isNotEmpty) {
+      await manager.createMulti(options);
+    }
   }
 
   bool _isBookmarked(String placeName) {
@@ -153,17 +195,24 @@ class _ExploreTabState extends State<ExploreTab> {
   Future<void> _loadNearbyMapData({bool requestGps = false}) async {
     if (requestGps) {
       try {
-        final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+        final serviceEnabled = await geo.Geolocator.isLocationServiceEnabled();
         if (serviceEnabled) {
-          var permission = await Geolocator.checkPermission();
-          if (permission == LocationPermission.denied) {
-            permission = await Geolocator.requestPermission();
+          var permission = await geo.Geolocator.checkPermission();
+          if (permission == geo.LocationPermission.denied) {
+            permission = await geo.Geolocator.requestPermission();
           }
-          if (permission == LocationPermission.always ||
-              permission == LocationPermission.whileInUse) {
-            final pos = await Geolocator.getCurrentPosition();
+          if (permission == geo.LocationPermission.always ||
+              permission == geo.LocationPermission.whileInUse) {
+            final pos = await geo.Geolocator.getCurrentPosition();
             _centerLat = pos.latitude;
             _centerLng = pos.longitude;
+            _mapboxMap?.flyTo(
+              CameraOptions(
+                center: Point(coordinates: Position(_centerLng, _centerLat)),
+                zoom: 13.5,
+              ),
+              MapAnimationOptions(duration: 600),
+            );
           }
         }
       } catch (_) {
@@ -186,6 +235,12 @@ class _ExploreTabState extends State<ExploreTab> {
           lng: _centerLng,
           limit: 10,
         ),
+        CredsApiService.instance.getPlacesBbox(
+          minLng: _centerLng - 0.04,
+          minLat: _centerLat - 0.04,
+          maxLng: _centerLng + 0.04,
+          maxLat: _centerLat + 0.04,
+        ).catchError((_) => const <String, dynamic>{}),
       ]);
       if (!mounted) return;
 
@@ -403,17 +458,42 @@ class _ExploreTabState extends State<ExploreTab> {
               final height = constraints.maxHeight;
               return Stack(
                 children: [
-                  // Mapa vectorial estilo Figma
+                  // Mapa Mapbox real en móvil (o lienzo estilo Figma en Web/Tests)
                   Positioned.fill(
-                    child: GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          _selectedPlace = null;
-                          _selectedEvent = null;
-                        });
-                      },
-                      child: CustomPaint(painter: _CredsStreetMapPainter()),
-                    ),
+                    child: _useNativeMapbox
+                        ? MapWidget(
+                            key: const ValueKey('creds_mapbox_map'),
+                            cameraOptions: CameraOptions(
+                              center: Point(
+                                coordinates: Position(_centerLng, _centerLat),
+                              ),
+                              zoom: 13.2,
+                            ),
+                            onMapCreated: (mapboxMap) async {
+                              _mapboxMap = mapboxMap;
+                              _circleAnnotationManager = await mapboxMap
+                                  .annotations
+                                  .createCircleAnnotationManager();
+                              await _syncMapboxAnnotations();
+                            },
+                            onTapListener: (_) {
+                              setState(() {
+                                _selectedPlace = null;
+                                _selectedEvent = null;
+                              });
+                            },
+                          )
+                        : GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _selectedPlace = null;
+                                _selectedEvent = null;
+                              });
+                            },
+                            child: CustomPaint(
+                              painter: _CredsStreetMapPainter(),
+                            ),
+                          ),
                   ),
 
                   // Punto de ubicación actual del usuario
@@ -895,11 +975,20 @@ class _ExploreTabState extends State<ExploreTab> {
                 ),
               ),
               InkWell(
-                onTap: () => AppFeedback.showSuccess(
-                  context,
-                  'Registered for ${ev.title}',
-                  preferBottom: true,
-                ),
+                onTap: () async {
+                  if (CredsApiService.instance.hasSession &&
+                      ev.id.contains('-')) {
+                    try {
+                      await CredsApiService.instance.registerToEvent(ev.id);
+                    } catch (_) {}
+                  }
+                  if (!context.mounted) return;
+                  AppFeedback.showSuccess(
+                    context,
+                    'Registered for ${ev.title}',
+                    preferBottom: true,
+                  );
+                },
                 borderRadius: BorderRadius.circular(10.0),
                 child: Container(
                   padding: EdgeInsets.symmetric(

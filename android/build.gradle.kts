@@ -2,6 +2,16 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        maven {
+            url = uri("https://api.mapbox.com/downloads/v2/releases/maven")
+            authentication {
+                create<BasicAuthentication>("basic")
+            }
+            credentials {
+                username = "mapbox"
+                password = (project.findProperty("MAPBOX_DOWNLOADS_TOKEN") ?: project.findProperty("SDK_REGISTRY_TOKEN") ?: System.getenv("MAPBOX_DOWNLOADS_TOKEN")) as String? ?: ""
+            }
+        }
     }
 }
 
@@ -16,6 +26,11 @@ subprojects {
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
 subprojects {
+    pluginManager.withPlugin("com.android.library") {
+        if (!plugins.hasPlugin("org.jetbrains.kotlin.android")) {
+            pluginManager.apply("org.jetbrains.kotlin.android")
+        }
+    }
     project.evaluationDependsOn(":app")
 }
 

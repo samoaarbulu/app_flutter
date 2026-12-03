@@ -136,7 +136,24 @@ flutter run --dart-define=ENV=prod
 
 ---
 
-## 🔜 Pendientes Naturales de Backend para Futuros Sprints
+## 🧩 Endpoints M3 Conectados (Ajustes, Notificaciones, Detalle, Guías y Clubes)
+
+*Última verificación en código (`dart analyze lib/` = 0 errores): `2026-12-02`.*
+
+| Módulo | Endpoint Backend (`/v1`) | Método en `CredsApiService` | Pantalla / Widget conectada |
+| :--- | :--- | :--- | :--- |
+| **Auth Recuperación & Logout** | `POST /v1/auth/password/forgot`, `POST /v1/auth/password/reset`, `POST /v1/auth/logout` | `forgotPassword`, `resetPassword`, `logout` | `SignInScreen` (*Forgot your password?*), `LogOutScreen` |
+| **Notificaciones In-App** | `GET /v1/notifications`, `PATCH /v1/notifications/{id}/read`, `POST /v1/notifications/read-all` | `getNotifications`, `markNotificationRead`, `markAllNotificationsRead` | `HomeScreen` (campana superior) |
+| **Perfil, Social & Resumen** | `PATCH /v1/users/profile/setup` (IG/TikTok), `GET /v1/users/me/followers`, `GET /v1/users/me/following`, `GET /v1/users/me/activity`, `GET /v1/users/me/monthly-summary`, `GET /v1/users/search` | `setupProfile`, `getMyFollowers`, `getMyFollowing`, `getMyActivity`, `getMonthlySummary`, `searchUsers` | `EditProfileScreen`, `FollowersFollowingScreen`, `MyProfileTab`, `ExploreSearchScreen` (*Friends*) |
+| **Ajustes, Privacidad & Cuenta** | `PATCH /v1/users/me/settings`, `PATCH /v1/users/me/password`, `GET /v1/users/me/restricted`, `DELETE /v1/users/{id}/block`, `DELETE /v1/users/{id}/mute`, `DELETE /v1/users/me` | `updateUserSettings`, `changePassword`, `getRestrictedAccounts`, `unblockUser`, `unmuteUser`, `deleteMyAccount` | `NotificationsSettingsScreen`, `PrivacySettingsScreen`, `RestrictedAccountsScreen`, `SettingsScreen`, `DeleteAccountScreen` |
+| **Detalle de Lugar & Reportes** | `GET /v1/places/{placeId}`, `POST /v1/places/{placeId}/report`, `GET /v1/places/bbox`, `PATCH /v1/visits/{visitId}` | `getPlaceDetail`, `reportPlace`, `getPlacesBbox`, `updateVisit` | `PlaceDetailScreen`, `ReportPlaceSheet`, `ExploreTab` |
+| **Visitas & Guías** | `GET /v1/visits/me`, `GET /v1/guides`, `GET /v1/guides/{id}`, `POST /v1/guides`, `PATCH /v1/guides/{id}`, `DELETE /v1/guides/{id}`, `PUT /v1/guides/{id}/places` | `getMyVisits`, `getGuides`, `getGuideDetail`, `createGuide`, `updateGuide`, `deleteGuide`, `setGuidePlaces` | `MyListsTab`, `CreateGuideWizardScreen`, `GuideDetailScreen` |
+| **Perfil Público, Bloqueos** | `GET /v1/users/{userId}`, `POST /v1/users/{id}/block`, `POST /v1/users/{id}/mute` | `getPublicUserProfile`, `blockUser`, `muteUser` | `FollowersFollowingScreen` (sheet de perfil público) |
+| **Clubes & Eventos** | `GET /v1/clubs`, `GET /v1/clubs/{id}`, `POST /v1/clubs`, `POST /v1/clubs/{id}/join`, `DELETE /v1/clubs/{id}/leave`, `GET/POST /v1/clubs/{id}/posts`, `POST /v1/clubs/{id}/events`, `GET /v1/events/{id}/attendees`, `POST/DELETE /v1/events/{id}/register` | `getClubs`, `getClubDetail`, `createClub`, `joinClub`, `leaveClub`, `getClubPosts`, `createClubPost`, `createClubEvent`, `getEventAttendees`, `registerToEvent`, `unregisterFromEvent` | `CreateClubWizardScreen`, `ClubsTab` (`ClubDetailScreen`), `ExploreTab`, `AddEventWizardScreen`, `EventDetailScreen` |
+
+---
+
+## 🔜 Pendientes de Infraestructura Móvil (Opcional)
 
 1. **Persistencia local de tokens entre reinicios:** Almacenar `accessToken` y `refreshToken` con `flutter_secure_storage` y cargarlos en `CredsApiService.instance.setSession(...)` al iniciar la app.
-2. **APIs futuras de Guías y Clubes:** Cuando el backend exponga endpoints dedicados para `Guides` (`08 Mi lista` / `06 Guias`) y `Clubs & Club Events` (`09 Mis clubes` / `13 Agregar Evento`), conectar `MyListsTab`, `CreateGuideWizardScreen`, `ClubsTab` y `AddEventWizardScreen` manteniendo su respaldo local actual.
+2. **Alta de spot nuevo (`POST /v1/places`):** Método `createPlace(...)` ya disponible en `CredsApiService` para cuando se habilite el botón *"Add missing spot"* en el buscador.

@@ -47,6 +47,8 @@ class PlaceDetailScreen extends StatefulWidget {
 
 class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
   late bool _isBookmarked;
+  late double _overallRating;
+  late double _friendsRating;
   String _notes = '';
   List<String> _activities = const [];
   final List<PickedImage> _photos = [];
@@ -57,6 +59,8 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
   void initState() {
     super.initState();
     _isBookmarked = widget.initiallyBookmarked;
+    _overallRating = widget.overallRating;
+    _friendsRating = widget.friendsRating;
     _friendReview = HomeFeedItem(
       id: 'place_review_1',
       authorName: 'Alison Ferrera',
@@ -73,6 +77,50 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
       timestampLabel: 'November 8',
       category: 'Following',
     );
+    if (widget.placeId != null && CredsApiService.instance.hasSession) {
+      _loadPlaceDetail();
+    }
+  }
+
+  Future<void> _loadPlaceDetail() async {
+    try {
+      final detail = await CredsApiService.instance.getPlaceDetail(widget.placeId!);
+      if (!mounted) return;
+      final overall = (detail['overallRating'] as num?)?.toDouble();
+      final friends = (detail['friendsRating'] as num?)?.toDouble();
+      final reviews = (detail['recentReviews'] as List?)
+              ?.whereType<Map<String, dynamic>>()
+              .toList() ??
+          const <Map<String, dynamic>>[];
+
+      setState(() {
+        if (overall != null) _overallRating = overall;
+        if (friends != null) _friendsRating = friends;
+        _isBookmarked = detail['isSavedByMe'] == true;
+        if (reviews.isNotEmpty) {
+          final r = reviews.first;
+          final name = (r['displayName'] ?? 'CREDS User') as String;
+          _friendReview = HomeFeedItem(
+            id: (r['id'] ?? 'place_review_1') as String,
+            authorName: name,
+            authorInitials: name.isNotEmpty ? name[0].toUpperCase() : 'C',
+            actionVerb: 'ranked',
+            placeName: widget.placeName,
+            rating: (r['score'] as num?)?.toDouble() ?? _overallRating,
+            location: widget.location,
+            tags: const <String>[],
+            notes: (r['notes'] as String?) ?? '',
+            activitiesText: widget.categorySubtitle,
+            likesCount: 0,
+            commentsCount: 0,
+            timestampLabel: 'Recent',
+            category: 'Following',
+          );
+        }
+      });
+    } catch (_) {
+      // Mantiene datos iniciales si está offline
+    }
   }
 
   Future<void> _handleBookmark() async {
@@ -189,6 +237,21 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
     );
     if (saved != null && mounted) {
       setState(() => _notes = saved);
+      if (widget.placeId != null && CredsApiService.instance.hasSession) {
+        try {
+          final visits = await CredsApiService.instance.getMyVisits();
+          final match = visits
+              .where((v) => v['placeId'] == widget.placeId)
+              .firstOrNull;
+          final visitId = match?['id'] as String?;
+          if (visitId != null) {
+            await CredsApiService.instance.updateVisit(
+              visitId: visitId,
+              notes: saved,
+            );
+          }
+        } catch (_) {}
+      }
     }
   }
 
@@ -226,7 +289,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
               size: 24,
             ),
             onPressed: () =>
-                ReportPlaceSheet.show(context, placeName: widget.placeName),
+                ReportPlaceSheet.show(context, placeId: widget.placeId, placeName: widget.placeName),
           ),
         ],
       ),
@@ -325,10 +388,10 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
 
           // 3. AppDualScoreBox (Overall rating | Friends' rating)
           AppDualScoreBox(
-            leftScore: widget.overallRating,
+            leftScore: _overallRating,
             leftTitle: 'Overall rating',
             leftSubtitle: '(500 ratings)',
-            rightScore: widget.friendsRating,
+            rightScore: _friendsRating,
             rightTitle: 'Friends’ rating',
             rightSubtitle: '(10 ratings)',
           ),

@@ -180,6 +180,35 @@ class _ExploreSearchScreenState extends State<ExploreSearchScreen> {
     }
   }
 
+  void _onFriendQueryChanged(String raw) {
+    setState(() {});
+    _debounce?.cancel();
+    final q = raw.trim();
+    if (q.length < 2 || !CredsApiService.instance.hasSession) return;
+    _debounce = Timer(const Duration(milliseconds: 350), () async {
+      try {
+        final found = await CredsApiService.instance.searchUsers(q);
+        if (!mounted || found.isEmpty) return;
+        setState(() {
+          _peopleYouMayKnow = found
+              .map(
+                (u) => _FriendSearchItem(
+                  id: u.id,
+                  initials: u.initials,
+                  name: u.displayName,
+                  subtitle: u.placesLabel.isNotEmpty
+                      ? u.placesLabel
+                      : 'Active on Creds',
+                  photoUrl: u.avatarUrl,
+                  isFollowing: u.isFollowing,
+                ),
+              )
+              .toList();
+        });
+      } catch (_) {}
+    });
+  }
+
   void _onPlaceQueryChanged(String raw) {
     _debounce?.cancel();
     final trimmed = raw.trim();
@@ -557,7 +586,7 @@ class _ExploreSearchScreenState extends State<ExploreSearchScreen> {
         AppSearchBar(
           controller: _friendController,
           hintText: 'Search by name or username',
-          onChanged: (_) => setState(() {}),
+          onChanged: _onFriendQueryChanged,
         ),
         SizedBox(height: 1.5.rem),
         Text(

@@ -40,5 +40,12 @@ abstract final class AppConfig {
         ? 'https://api.getcreds.co/v1'
         : 'https://api-dev.getcreds.co/v1';
   }
+
+  /// Token público de Mapbox Maps SDK (`pk...`) vía `--dart-define=MAPBOX_ACCESS_TOKEN=...`
+  /// (en Android se inyecta también automáticamente desde `android/local.properties`).
+  static const String mapboxAccessToken = String.fromEnvironment(
+    'MAPBOX_ACCESS_TOKEN',
+    defaultValue: '',
+  );
 }
 

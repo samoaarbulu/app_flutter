@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/services/creds_api_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/app_rem.dart';
@@ -231,6 +232,40 @@ class _ClubsTabState extends State<ClubsTab> {
         ],
       ),
     ];
+    if (CredsApiService.instance.hasSession) {
+      _loadClubsFromBackend();
+    }
+  }
+
+  Future<void> _loadClubsFromBackend() async {
+    try {
+      final res = await CredsApiService.instance.getClubs(mode: 'discover');
+      final items = (res['items'] as List?)
+              ?.whereType<Map<String, dynamic>>()
+              .toList() ??
+          const <Map<String, dynamic>>[];
+      if (!mounted || items.isEmpty) return;
+      setState(() {
+        _discoverClubs = items
+            .map(
+              (c) => ClubModel(
+                id: (c['id'] ?? '') as String,
+                initials: (c['initials'] ?? 'CLB') as String,
+                name: (c['name'] ?? 'Club') as String,
+                description: (c['description'] ?? '') as String,
+                category: (c['category'] ?? 'Gym') as String,
+                area: (c['areaLabel'] ?? 'Miami') as String,
+                membersCount: (c['membersCount'] as num?)?.toInt() ?? 1,
+                averageRating: 8.8,
+                friendsRating: 9.0,
+                tags: ((c['tags'] as List?) ?? const []).map((e) => e.toString()).toList(),
+                role: c['isMember'] == true ? ClubRole.member : ClubRole.nonMember,
+                events: const <ClubEventModel>[],
+              ),
+            )
+            .toList();
+      });
+    } catch (_) {}
   }
 
   @override
@@ -736,6 +771,48 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
         category: 'Following',
       ),
     ];
+    if (CredsApiService.instance.hasSession && _club.id.contains('-')) {
+      _loadClubDetailAndPosts();
+    }
+  }
+
+  Future<void> _loadClubDetailAndPosts() async {
+    try {
+      final results = await Future.wait([
+        CredsApiService.instance.getClubDetail(_club.id),
+        CredsApiService.instance.getClubPosts(_club.id),
+      ]);
+      if (!mounted) return;
+      final detail = results[0] as Map<String, dynamic>;
+      final posts = results[1] as List<Map<String, dynamic>>;
+      setState(() {
+        _club = _club.copyWith(
+          membersCount: (detail['membersCount'] as num?)?.toInt() ?? _club.membersCount,
+        );
+        if (posts.isNotEmpty) {
+          _clubComments = posts
+              .map(
+                (p) => HomeFeedItem(
+                  id: (p['id'] ?? '') as String,
+                  authorName: (p['authorName'] ?? 'Member') as String,
+                  authorInitials: 'CM',
+                  actionVerb: 'posted in',
+                  placeName: _club.name,
+                  rating: _club.averageRating,
+                  location: _club.area,
+                  tags: _club.tags,
+                  notes: (p['content'] ?? '') as String,
+                  activitiesText: _club.category,
+                  likesCount: 0,
+                  commentsCount: 0,
+                  timestampLabel: 'Recent',
+                  category: 'Following',
+                ),
+              )
+              .toList();
+        }
+      });
+    } catch (_) {}
   }
 
   @override
@@ -747,6 +824,12 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
   void _postComment() {
     final text = _commentController.text.trim();
     if (text.isEmpty) return;
+    if (CredsApiService.instance.hasSession && _club.id.contains('-')) {
+      CredsApiService.instance.createClubPost(
+        clubId: _club.id,
+        content: text,
+      ).catchError((_) => const <String, dynamic>{});
+    }
     setState(() {
       _clubComments.insert(
         0,
@@ -870,8 +953,15 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
             if (_club.role == ClubRole.nonMember)
               AppButton(
                 text: 'Join the club',
-                onPressed: () {
+                onPressed: () async {
                   HapticFeedback.selectionClick();
+                  if (CredsApiService.instance.hasSession &&
+                      _club.id.contains('-')) {
+                    try {
+                      await CredsApiService.instance.joinClub(_club.id);
+                    } catch (_) {}
+                  }
+                  if (!mounted) return;
                   setState(() {
                     _club = _club.copyWith(
                       role: ClubRole.member,
@@ -889,7 +979,14 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: () {
+                      onPressed: () async {
+                        if (CredsApiService.instance.hasSession &&
+                            _club.id.contains('-')) {
+                          try {
+                            await CredsApiService.instance.leaveClub(_club.id);
+                          } catch (_) {}
+                        }
+                        if (!mounted) return;
                         setState(() {
                           _club = _club.copyWith(
                             role: ClubRole.nonMember,

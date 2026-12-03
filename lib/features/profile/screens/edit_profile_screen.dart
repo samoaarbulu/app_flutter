@@ -66,9 +66,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     _nameController = TextEditingController(text: widget.initialName);
     _usernameController = TextEditingController(text: '@$cleanHandle');
-    _instagramController =
-        TextEditingController(text: 'instagram.com/$cleanHandle');
-    _tiktokController = TextEditingController(text: 'tiktok.com/@$cleanHandle');
+    _instagramController = TextEditingController(
+      text: apiUser?.instagramHandle?.isNotEmpty == true
+          ? apiUser!.instagramHandle!
+          : 'instagram.com/$cleanHandle',
+    );
+    _tiktokController = TextEditingController(
+      text: apiUser?.tiktokHandle?.isNotEmpty == true
+          ? apiUser!.tiktokHandle!
+          : 'tiktok.com/@$cleanHandle',
+    );
     _phoneController = TextEditingController(
       text: initialPhone.replaceFirst(RegExp(r'^\+\d+\s*'), ''),
     );
@@ -244,6 +251,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           phoneNumber: fullPhone,
           avatarUrl: uploadedAvatarUrl,
           clearAvatar: _clearedAvatar,
+          instagramHandle: _instagramController.text.trim(),
+          tiktokHandle: _tiktokController.text.trim(),
         );
       } on CredsApiException catch (e) {
         if (!mounted) return;

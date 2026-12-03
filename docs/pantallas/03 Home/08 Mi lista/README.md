@@ -2,11 +2,11 @@
 
 - **Última revisión (código / análisis):** `2026-12-02`
 - **Última modificación de imagen en carpeta:** `2026-11-30 15:50`
-- **Estado de integración:** **Parcial**
+- **Estado de integración:** **Conectado**
 - **Archivos Flutter:** `lists/screens/my_lists_tab.dart`
-- **APIs (existentes / faltantes):** Conectado: `GET /v1/users/me/ranking`, `GET /v1/favorites`. Faltante: `GET /v1/visits/me` (para visitas sin versus / `'visited'`)
-- **Tablas BD involucradas:** `auth_core.user_places`, `ranking.user_favorites`, `ranking.user_visits`
-- **Brecha / Pendiente:** Endpoint `GET /v1/visits/me` para unificar lugares rankeados y visitas sin duelos junto a favoritos.
+- **APIs (existentes / faltantes):** `GET /v1/users/me/ranking`, `GET /v1/favorites`, `GET /v1/visits/me`, `GET /v1/guides`
+- **Tablas BD involucradas:** `auth_core.user_places`, `ranking.user_favorites`, `ranking.user_visits`, `ranking.guides`
+- **Brecha / Pendiente:** Ninguno.
 
 ## Resumen funcional
 Pestaña personal de listas filtrables por categoría (`Gym`, `Pilates`, `Been`, `Want to try`, etc.) con scores y notas.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/services/creds_api_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/app_rem.dart';
@@ -210,26 +211,47 @@ class _CreateGuideWizardScreenState extends State<CreateGuideWizardScreen> {
     }
   }
 
-  void _finishCreate() {
+  Future<void> _finishCreate() async {
     final chosenPlaces = GuideModel.samplePlacesPool
         .where((p) => _selectedIds.contains(p.id))
         .toList();
+    final title = _nameController.text.trim().isEmpty
+        ? 'Morning workouts'
+        : _nameController.text.trim();
+    final description = _descriptionController.text.trim().isEmpty
+        ? 'My go-to spots for high energy sessions this month.'
+        : _descriptionController.text.trim();
+    final location = _locationController.text.trim().isEmpty
+        ? 'Jesús María, Lima'
+        : _locationController.text.trim();
+
+    String guideId = 'guide_${DateTime.now().millisecondsSinceEpoch}';
+    if (CredsApiService.instance.hasSession) {
+      try {
+        final created = await CredsApiService.instance.createGuide(
+          title: title,
+          description: description,
+          locationLabel: location,
+          places: chosenPlaces
+              .where((p) => p.id.contains('-'))
+              .map((p) => <String, dynamic>{'placeId': p.id})
+              .toList(),
+        );
+        guideId = (created['id'] as String?) ?? guideId;
+      } catch (_) {}
+    }
+
     final newGuide = GuideModel(
-      id: 'guide_${DateTime.now().millisecondsSinceEpoch}',
-      title: _nameController.text.trim().isEmpty
-          ? 'Morning workouts'
-          : _nameController.text.trim(),
-      description: _descriptionController.text.trim().isEmpty
-          ? 'My go-to spots for high energy sessions this month.'
-          : _descriptionController.text.trim(),
-      location: _locationController.text.trim().isEmpty
-          ? 'Jesús María, Lima'
-          : _locationController.text.trim(),
+      id: guideId,
+      title: title,
+      description: description,
+      location: location,
       places: chosenPlaces.isNotEmpty
           ? chosenPlaces
           : GuideModel.samplePlacesPool.take(3).toList(),
     );
 
+    if (!mounted) return;
     widget.onGuideCreated(newGuide);
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
@@ -525,9 +547,36 @@ class _GuideDetailScreenState extends State<GuideDetailScreen> {
   void initState() {
     super.initState();
     _places = List<GuidePlaceEntry>.from(widget.guide.places);
+    if (CredsApiService.instance.hasSession && widget.guide.id.contains('-')) {
+      _loadGuideDetail();
+    }
   }
 
-  void _addNextSamplePlace() {
+  Future<void> _loadGuideDetail() async {
+    try {
+      final detail = await CredsApiService.instance.getGuideDetail(widget.guide.id);
+      final rawPlaces = (detail['places'] as List?)
+              ?.whereType<Map<String, dynamic>>()
+              .toList() ??
+          const <Map<String, dynamic>>[];
+      if (!mounted || rawPlaces.isEmpty) return;
+      setState(() {
+        _places = rawPlaces
+            .map(
+              (p) => GuidePlaceEntry(
+                id: (p['placeId'] ?? '') as String,
+                name: (p['name'] ?? 'Spot') as String,
+                subtitle: (p['category'] ?? 'Gym') as String,
+                location: (p['locality'] ?? 'Miami') as String,
+                rating: 9.0,
+              ),
+            )
+            .toList();
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _addNextSamplePlace() async {
     final existing = _places.map((p) => p.id).toSet();
     final candidate = GuideModel.samplePlacesPool
         .where((p) => !existing.contains(p.id))
@@ -537,14 +586,65 @@ class _GuideDetailScreenState extends State<GuideDetailScreen> {
       return;
     }
     setState(() => _places.add(candidate));
+    if (CredsApiService.instance.hasSession && widget.guide.id.contains('-')) {
+      final realPlaces = _places
+          .where((p) => p.id.contains('-'))
+          .map((p) => <String, dynamic>{'placeId': p.id})
+          .toList();
+      if (realPlaces.isNotEmpty) {
+        CredsApiService.instance
+            .setGuidePlaces(widget.guide.id, realPlaces)
+            .catchError((_) => const <String, dynamic>{});
+      }
+    }
     AppFeedback.showSuccess(context, '${candidate.name} added to guide');
+  }
+
+  Future<void> _editOrDeleteGuide(String action) async {
+    if (action == 'delete') {
+      if (CredsApiService.instance.hasSession && widget.guide.id.contains('-')) {
+        try {
+          await CredsApiService.instance.deleteGuide(widget.guide.id);
+        } catch (_) {}
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      return;
+    }
+    final ctrl = TextEditingController(text: widget.guide.title);
+    final newTitle = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Rename guide'),
+        content: TextField(controller: ctrl),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (newTitle != null && newTitle.isNotEmpty && CredsApiService.instance.hasSession && widget.guide.id.contains('-')) {
+      try {
+        await CredsApiService.instance.updateGuide(widget.guide.id, {'title': newTitle});
+      } catch (_) {}
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const AppScreenBar(),
+      appBar: AppScreenBar(
+        actions: [
+          PopupMenuButton<String>(
+            onSelected: _editOrDeleteGuide,
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'edit', child: Text('Rename guide')),
+              PopupMenuItem(value: 'delete', child: Text('Delete guide')),
+            ],
+          ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           physics: const BouncingScrollPhysics(),

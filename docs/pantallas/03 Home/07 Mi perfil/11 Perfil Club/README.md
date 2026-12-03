@@ -2,11 +2,11 @@
 
 - **Última revisión (código / análisis):** `2026-12-02`
 - **Última modificación de imagen en carpeta:** `2026-11-30 15:50`
-- **Estado de integración:** **Mockeado / Pendiente**
+- **Estado de integración:** **Conectado**
 - **Archivos Flutter:** `profile/screens/create_club_wizard_screen.dart`
-- **APIs (existentes / faltantes):** Faltante: `POST /v1/clubs`, `POST /v1/media/presign` (avatar club)
-- **Tablas BD involucradas:** `community.clubs` (nueva), `community.club_members` (nueva)
-- **Brecha / Pendiente:** Esquema `community`, tablas `clubs` + `club_members` y endpoint `POST /v1/clubs`.
+- **APIs (existentes / faltantes):** `POST /v1/clubs`, `POST /v1/media/presign`
+- **Tablas BD involucradas:** `community.clubs`, `community.club_members`
+- **Brecha / Pendiente:** Ninguno.
 
 ## Resumen funcional
 Wizard paso a paso para fundar un club (nombre, iniciales, categoría, zona, tags, ubicación geográfica, privacidad y avatar).

@@ -2,11 +2,11 @@
 
 - **Última revisión (código / análisis):** `2026-12-02`
 - **Última modificación de imagen en carpeta:** `2026-11-30 15:50`
-- **Estado de integración:** **Mockeado / Pendiente**
+- **Estado de integración:** **Conectado**
 - **Archivos Flutter:** `places/screens/place_detail_screen.dart`, `places/widgets/post_comments_sheet.dart`, `places/widgets/report_place_sheet.dart`
-- **APIs (existentes / faltantes):** Faltante: `GET /v1/places/:placeId`, `POST /v1/places/:placeId/report`, `PATCH /v1/visits/:visitId`
-- **Tablas BD involucradas:** `geo.places`, `views.v_place_public_stats` (nueva), `geo.place_reports` (nueva), `ranking.user_visits`, `ranking.user_favorites`
-- **Brecha / Pendiente:** Endpoint `GET /v1/places/:placeId` (rating global regla >= 5, rating amigos, `% For You`, visitas/fotos, similares), `POST /v1/places/:placeId/report` y tabla `geo.place_reports`.
+- **APIs (existentes / faltantes):** `GET /v1/places/:placeId`, `POST /v1/places/:placeId/report`, `PATCH /v1/visits/:visitId`, `POST|DELETE /v1/feed/like`, `GET|POST /v1/feed/comments`
+- **Tablas BD involucradas:** `geo.places`, `views.v_place_public_stats`, `geo.place_reports`, `ranking.user_visits`, `ranking.user_favorites`
+- **Brecha / Pendiente:** Ninguno.
 
 ## Resumen funcional
 Ficha completa del spot: horarios, contacto, score público vs. amigos, afinidad `% For You`, amigos que lo guardaron, reseñas y modal para reportar datos erróneos/cierre.

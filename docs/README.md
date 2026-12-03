@@ -19,7 +19,7 @@ Bienvenido a la documentación técnica oficial de **Creds**. Este repositorio c
    - Sincronización con `getcreds-dev` y `getcreds-prod`.
 
 3. [**03. Mapbox Maps SDK v11, Geolocalización y Marcadores**](03_mapbox_y_geolocalizacion.md)
-   - Requisitos de cuenta: Token Público vs Token Secreto de descarga (`sk...`).
+   - Requisitos de cuenta: Token Público vs Token Secreto de descarga (`a no..`).
    - Configuración nativa de Android (Gradle, Maven autenticado).
    - Permisos y servicio de ubicación GPS con `geolocator`.
    - Renderizado de mapas vectoriales y selección de lugares.
@@ -46,9 +46,12 @@ Bienvenido a la documentación técnica oficial de **Creds**. Este repositorio c
      11. **Paso 08 (`08 duelos`):** `YourPlacesScreen` (mín. 3 lugares), `ComparePlacesScreen` (3 duelos 1 a 1) y `FirstRankingScreen` (primer ranking).
      12. `HomeScreen`: Punto de aterrizaje tras completar onboarding (`onboardingStep == 'completed'`).
 
-6. [**06. Integración con Backend CREDS Core API (Hito 1)**](06_integracion_apis_backend_m1.md)
-   - Cliente singleton `CredsApiService` (`/v1/auth/*` y `/v1/users/*`), mapeo de `onboardingStep` con `OnboardingNavigator` y catálogo oficial de 22 `activity_types`.
+6. [**06. Integración con Backend CREDS Core API (M1–M3)**](06_integracion_apis_backend_m1.md)
+   - Cliente singleton `CredsApiService` (`/v1/auth/*`, `/v1/users/*`, `/v1/places/*`, `/v1/visits/*`, `/v1/guides/*`, `/v1/clubs/*`, `/v1/events/*`, `/v1/notifications/*`), mapeo de `onboardingStep` con `OnboardingNavigator` y catálogo oficial de 22 `activity_types`.
    - Configuración de `--dart-define=API_BASE_URL=...` y modo resiliente para `flutter test` y revisión UI offline.
+
+7. [**07. Índice Maestro de Pantallas (`pantallas/README.md`)**](pantallas/README.md)
+   - Inventario por carpeta de Figma (98 `.png` con fecha de modificación vs. fecha de revisión), archivo `.dart`, APIs conectadas y tablas de base de datos.
 
 ---
 

@@ -2,11 +2,11 @@
 
 - **Última revisión (código / análisis):** `2026-12-02`
 - **Última modificación de imagen en carpeta:** `2026-11-30 15:50`
-- **Estado de integración:** **Mockeado / Pendiente**
+- **Estado de integración:** **Conectado**
 - **Archivos Flutter:** `lists/screens/guides_screens.dart`
-- **APIs (existentes / faltantes):** Faltante: `GET /v1/guides`, `GET /v1/guides/:guideId`, `POST /v1/guides`, `PATCH /v1/guides/:guideId`, `DELETE /v1/guides/:guideId`, `PUT /v1/guides/:guideId/places`
-- **Tablas BD involucradas:** `ranking.guides` (nueva), `ranking.guide_places` (nueva)
-- **Brecha / Pendiente:** Módulo `GuidesModule` completo y tablas `ranking.guides` + `ranking.guide_places`.
+- **APIs (existentes / faltantes):** `GET /v1/guides`, `GET /v1/guides/:guideId`, `POST /v1/guides`, `PATCH /v1/guides/:guideId`, `DELETE /v1/guides/:guideId`, `PUT /v1/guides/:guideId/places`
+- **Tablas BD involucradas:** `ranking.guides`, `ranking.guide_places`
+- **Brecha / Pendiente:** Ninguno.
 
 ## Resumen funcional
 Creación, edición y exploración de guías temáticas (`My guides`, `TOP 10s`, `Updated`, `More guides`) con lugares ordenados y notas.

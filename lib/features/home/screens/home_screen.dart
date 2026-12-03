@@ -482,8 +482,106 @@ class _HomeScreenState extends State<HomeScreen> {
             color: AppColors.textPrimary,
             size: 24,
           ),
-          onPressed: () =>
-              AppFeedback.show(context, 'Notifications coming soon'),
+          onPressed: () async {
+            await showModalBottomSheet<void>(
+              context: context,
+              backgroundColor: AppColors.background,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              builder: (ctx) => FutureBuilder<Map<String, dynamic>>(
+                future: CredsApiService.instance.hasSession
+                    ? CredsApiService.instance.getNotifications()
+                    : Future.value(const <String, dynamic>{'items': []}),
+                builder: (ctx, snap) {
+                  final items =
+                      (snap.data?['items'] as List?)?.whereType<Map<String, dynamic>>().toList() ??
+                          const <Map<String, dynamic>>[];
+                  return SafeArea(
+                    child: Padding(
+                      padding: EdgeInsets.all(1.25.rem),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Notifications',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 1.125.rem,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              if (items.isNotEmpty)
+                                TextButton(
+                                  onPressed: () async {
+                                    await CredsApiService.instance
+                                        .markAllNotificationsRead();
+                                    if (ctx.mounted) Navigator.of(ctx).pop();
+                                  },
+                                  child: const Text('Mark all read'),
+                                ),
+                            ],
+                          ),
+                          if (snap.connectionState == ConnectionState.waiting)
+                            const Padding(
+                              padding: EdgeInsets.all(24),
+                              child: Center(child: CircularProgressIndicator()),
+                            )
+                          else if (items.isEmpty)
+                            Padding(
+                              padding: EdgeInsets.symmetric(vertical: 1.5.rem),
+                              child: Text(
+                                'No notifications yet.',
+                                style: GoogleFonts.poppins(
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            )
+                          else
+                            Flexible(
+                              child: ListView.separated(
+                                shrinkWrap: true,
+                                itemCount: items.length,
+                                separatorBuilder: (_, _) =>
+                                    const Divider(height: 1),
+                                itemBuilder: (_, i) {
+                                  final n = items[i];
+                                  final unread = n['isRead'] != true;
+                                  return ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    title: Text(
+                                      (n['title'] ?? '') as String,
+                                      style: GoogleFonts.poppins(
+                                        fontWeight: unread
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                      ),
+                                    ),
+                                    subtitle: Text((n['body'] ?? '') as String),
+                                    onTap: () async {
+                                      final id = n['id'] as String?;
+                                      if (id != null && unread) {
+                                        await CredsApiService.instance
+                                            .markNotificationRead(id);
+                                      }
+                                      if (ctx.mounted) Navigator.of(ctx).pop();
+                                    },
+                                  );
+                                },
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            );
+          },
         ),
         Padding(
           padding: EdgeInsets.only(right: 0.75.rem),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/services/creds_api_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/app_rem.dart';
@@ -183,8 +184,7 @@ class SettingsScreen extends StatelessWidget {
           _buildSectionTitle('Account management'),
           _buildMenuCard(
             title: 'Change password',
-            onTap: () =>
-                AppFeedback.show(context, 'Password recovery email available'),
+            onTap: () => _showChangePasswordDialog(context),
           ),
           _buildMenuCard(
             title: 'Log out',
@@ -209,6 +209,73 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
   }
+
+  Future<void> _showChangePasswordDialog(BuildContext context) async {
+    final currentCtrl = TextEditingController();
+    final nextCtrl = TextEditingController();
+    bool saving = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          title: const Text('Change password'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: currentCtrl,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Current password (if set)',
+                ),
+              ),
+              TextField(
+                controller: nextCtrl,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'New password (min 8 chars)',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      setModalState(() => saving = true);
+                      try {
+                        await CredsApiService.instance.changePassword(
+                          currentPassword: currentCtrl.text,
+                          newPassword: nextCtrl.text,
+                        );
+                        if (!ctx.mounted) return;
+                        Navigator.of(ctx).pop();
+                        if (context.mounted) {
+                          AppFeedback.showSuccess(
+                            context,
+                            'Password updated',
+                          );
+                        }
+                      } on CredsApiException catch (e) {
+                        setModalState(() => saving = false);
+                        if (context.mounted) {
+                          AppFeedback.showError(context, e.message);
+                        }
+                      }
+                    },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Pantalla Notificaciones (`07 Mi perfil/10 Menu Perfil/02.png`).
@@ -222,11 +289,39 @@ class NotificationsSettingsScreen extends StatefulWidget {
 
 class _NotificationsSettingsScreenState
     extends State<NotificationsSettingsScreen> {
-  bool _newFollowers = true;
-  bool _reactions = true;
-  bool _recommendations = true;
-  bool _clubActivity = true;
-  bool _monthlySummary = true;
+  late bool _newFollowers;
+  late bool _reactions;
+  late bool _recommendations;
+  late bool _clubActivity;
+  late bool _monthlySummary;
+
+  @override
+  void initState() {
+    super.initState();
+    final u = CredsApiService.instance.currentUser;
+    _newFollowers = u?.notifyNewFollowers ?? true;
+    _reactions = u?.notifyReactionsComments ?? true;
+    _recommendations = u?.notifyRecommendations ?? true;
+    _clubActivity = u?.notifyClubActivity ?? true;
+    _monthlySummary = u?.notifyMonthlySummary ?? true;
+  }
+
+  Future<void> _saveNotifications() async {
+    if (!CredsApiService.instance.hasSession) return;
+    try {
+      await CredsApiService.instance.updateUserSettings(
+        notifyNewFollowers: _newFollowers,
+        notifyReactionsComments: _reactions,
+        notifyRecommendations: _recommendations,
+        notifyClubActivity: _clubActivity,
+        notifyMonthlySummary: _monthlySummary,
+      );
+    } on CredsApiException catch (e) {
+      if (mounted && !e.isNetworkOrOfflineError) {
+        AppFeedback.showError(context, e.message);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -261,35 +356,50 @@ class _NotificationsSettingsScreenState
             title: 'New followers',
             subtitle: 'When someone starts following you.',
             value: _newFollowers,
-            onChanged: (v) => setState(() => _newFollowers = v),
+            onChanged: (v) {
+              setState(() => _newFollowers = v);
+              _saveNotifications();
+            },
           ),
           SizedBox(height: 0.625.rem),
           AppSwitchCard(
             title: 'Reactions and comments',
             subtitle: 'Interactions with your activity.',
             value: _reactions,
-            onChanged: (v) => setState(() => _reactions = v),
+            onChanged: (v) {
+              setState(() => _reactions = v);
+              _saveNotifications();
+            },
           ),
           SizedBox(height: 0.625.rem),
           AppSwitchCard(
             title: 'Recommendations',
             subtitle: 'Replies to your requests.',
             value: _recommendations,
-            onChanged: (v) => setState(() => _recommendations = v),
+            onChanged: (v) {
+              setState(() => _recommendations = v);
+              _saveNotifications();
+            },
           ),
           SizedBox(height: 0.625.rem),
           AppSwitchCard(
             title: 'Club activity',
             subtitle: 'Updates from your communities.',
             value: _clubActivity,
-            onChanged: (v) => setState(() => _clubActivity = v),
+            onChanged: (v) {
+              setState(() => _clubActivity = v);
+              _saveNotifications();
+            },
           ),
           SizedBox(height: 0.625.rem),
           AppSwitchCard(
             title: 'Monthly summary',
             subtitle: 'Your monthly activity on Creds.',
             value: _monthlySummary,
-            onChanged: (v) => setState(() => _monthlySummary = v),
+            onChanged: (v) {
+              setState(() => _monthlySummary = v);
+              _saveNotifications();
+            },
           ),
           SizedBox(height: 1.25.rem),
           Text(
@@ -470,7 +580,26 @@ class PrivacySettingsScreen extends StatefulWidget {
 }
 
 class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
-  bool _publicProfile = true;
+  late bool _publicProfile;
+
+  @override
+  void initState() {
+    super.initState();
+    _publicProfile =
+        CredsApiService.instance.currentUser?.isPublicProfile ?? true;
+  }
+
+  Future<void> _togglePrivacy(bool value) async {
+    setState(() => _publicProfile = value);
+    if (!CredsApiService.instance.hasSession) return;
+    try {
+      await CredsApiService.instance.updateUserSettings(isPublicProfile: value);
+    } on CredsApiException catch (e) {
+      if (mounted && !e.isNetworkOrOfflineError) {
+        AppFeedback.showError(context, e.message);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -497,7 +626,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
             title: 'Public profile',
             subtitle: 'Let anyone see your places and activity.',
             value: _publicProfile,
-            onChanged: (v) => setState(() => _publicProfile = v),
+            onChanged: _togglePrivacy,
           ),
           SizedBox(height: 0.625.rem),
           Container(
@@ -628,10 +757,47 @@ class RestrictedAccountsScreen extends StatefulWidget {
 }
 
 class _RestrictedAccountsScreenState extends State<RestrictedAccountsScreen> {
-  final List<({String name, String handle})> _accounts = [
-    (name: 'Marcos Pérez', handle: '@marcosperez'),
-    (name: 'Lucía Rojas', handle: '@luciarojas'),
-  ];
+  final List<({String? id, String name, String handle})> _accounts = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRestricted();
+  }
+
+  Future<void> _loadRestricted() async {
+    if (!CredsApiService.instance.hasSession) {
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
+    try {
+      final res = await CredsApiService.instance.getRestrictedAccounts();
+      final list = (res[widget.isBlocked ? 'blocked' : 'muted'] as List?)
+              ?.whereType<Map<String, dynamic>>()
+              .toList() ??
+          const <Map<String, dynamic>>[];
+      if (!mounted) return;
+      setState(() {
+        _accounts
+          ..clear()
+          ..addAll(
+            list.map(
+              (item) => (
+                id: item['id'] as String?,
+                name: (item['displayName'] ?? 'CREDS User') as String,
+                handle: item['username'] != null
+                    ? '@${item['username']}'
+                    : '@creds',
+              ),
+            ),
+          );
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -668,6 +834,11 @@ class _RestrictedAccountsScreenState extends State<RestrictedAccountsScreen> {
             ),
           ),
           SizedBox(height: 1.25.rem),
+          if (_loading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Center(child: CircularProgressIndicator()),
+            ),
           ..._accounts.map((acc) {
             return Padding(
               padding: EdgeInsets.only(bottom: 0.75.rem),
@@ -699,7 +870,25 @@ class _RestrictedAccountsScreenState extends State<RestrictedAccountsScreen> {
                     AppButton(
                       text: buttonText,
                       variant: AppButtonVariant.outline,
-                      onPressed: () {
+                      onPressed: () async {
+                        if (acc.id != null &&
+                            CredsApiService.instance.hasSession) {
+                          try {
+                            if (widget.isBlocked) {
+                              await CredsApiService.instance
+                                  .unblockUser(acc.id!);
+                            } else {
+                              await CredsApiService.instance
+                                  .unmuteUser(acc.id!);
+                            }
+                          } on CredsApiException catch (e) {
+                            if (mounted && !e.isNetworkOrOfflineError) {
+                              AppFeedback.showError(context, e.message);
+                              return;
+                            }
+                          }
+                        }
+                        if (!mounted) return;
                         setState(() => _accounts.remove(acc));
                         AppFeedback.showSuccess(
                           context,
@@ -739,6 +928,7 @@ class _LogOutScreenState extends State<LogOutScreen> {
   Future<void> _confirmLogOut() async {
     setState(() => _isSigningOut = true);
     try {
+      await CredsApiService.instance.logout();
       await AuthService.instance.signOut();
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
@@ -930,11 +1120,24 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
           AppButton(
             text: 'Permanently delete my account',
             onPressed: canDelete
-                ? () => Navigator.of(context).pushReplacement(
+                ? () async {
+                    if (CredsApiService.instance.hasSession) {
+                      try {
+                        await CredsApiService.instance.deleteMyAccount();
+                      } on CredsApiException catch (e) {
+                        if (mounted && !e.isNetworkOrOfflineError) {
+                          AppFeedback.showError(context, e.message);
+                          return;
+                        }
+                      }
+                    }
+                    if (!mounted) return;
+                    Navigator.of(context).pushReplacement(
                       MaterialPageRoute(
                         builder: (_) => const AccountDeletedScreen(),
                       ),
-                    )
+                    );
+                  }
                 : null,
           ),
           SizedBox(height: 0.625.rem),

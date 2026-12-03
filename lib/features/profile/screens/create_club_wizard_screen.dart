@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/services/media_service.dart';
+import '../../../core/services/creds_api_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/app_rem.dart';
@@ -334,16 +335,29 @@ class _CreateClubWizardScreenState extends State<CreateClubWizardScreen> {
                 onPressed: _step < 3
                     ? () => setState(() => _step++)
                     : (_acceptedGuidelines
-                        ? () {
+                        ? () async {
+                            final name = _nameController.text.trim();
+                            final loc = '${_locationController.text.trim()}, Peru';
+                            final desc = _descriptionController.text.trim();
+                            if (CredsApiService.instance.hasSession) {
+                              try {
+                                await CredsApiService.instance.createClub({
+                                  'name': name,
+                                  'category': _selectedCategory.toLowerCase(),
+                                  'areaLabel': loc,
+                                  'description': desc,
+                                  'isPublic': true,
+                                });
+                              } catch (_) {}
+                            }
+                            if (!context.mounted) return;
                             Navigator.of(context).pushReplacement(
                               MaterialPageRoute(
                                 builder: (_) => ClubReadyScreen(
-                                  clubName: _nameController.text.trim(),
+                                  clubName: name,
                                   category: _selectedCategory,
-                                  location:
-                                      '${_locationController.text.trim()}, Peru',
-                                  description:
-                                      _descriptionController.text.trim(),
+                                  location: loc,
+                                  description: desc,
                                 ),
                               ),
                             );

@@ -2,11 +2,11 @@
 
 - **Última revisión (código / análisis):** `2026-12-02`
 - **Última modificación de imagen en carpeta:** `2026-11-30 15:50`
-- **Estado de integración:** **Mockeado / Pendiente**
+- **Estado de integración:** **Conectado**
 - **Archivos Flutter:** `clubs/screens/clubs_tab.dart`
-- **APIs (existentes / faltantes):** Faltante: `GET /v1/clubs`, `GET /v1/clubs/:clubId`, `PATCH|DELETE /v1/clubs/:clubId`, `POST /v1/clubs/:clubId/join`, `DELETE /v1/clubs/:clubId/leave`, `GET /v1/clubs/:clubId/members`, `DELETE /v1/clubs/:clubId/members/:userId`, `GET|POST /v1/clubs/:clubId/posts`
-- **Tablas BD involucradas:** `community.clubs` (nueva), `community.club_members` (nueva), `community.club_posts` (nueva), `ranking.feed_likes`, `ranking.feed_comments`
-- **Brecha / Pendiente:** Módulo `ClubsModule` completo (descubrimiento por GPS/categoría, detalle, membresías, administración de miembros y muro de posts).
+- **APIs (existentes / faltantes):** `GET /v1/clubs`, `GET /v1/clubs/:clubId`, `POST /v1/clubs/:clubId/join`, `DELETE /v1/clubs/:clubId/leave`, `GET|POST /v1/clubs/:clubId/posts`
+- **Tablas BD involucradas:** `community.clubs`, `community.club_members`, `community.club_posts`
+- **Brecha / Pendiente:** Ninguno.
 
 ## Resumen funcional
 Exploración de clubes cercanos (`NearbyClubs`), mis clubes, detalle con muro de publicaciones/reacciones y gestión de miembros.

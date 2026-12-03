@@ -2,11 +2,11 @@
 
 - **Última revisión (código / análisis):** `2026-12-02`
 - **Última modificación de imagen en carpeta:** `2026-11-30 15:50`
-- **Estado de integración:** **Parcial**
+- **Estado de integración:** **Conectado**
 - **Archivos Flutter:** `lib/features/home/widgets/add_visit_sheet.dart`, `lib/features/home/screens/visit_share_screen.dart`
-- **APIs (existentes / faltantes):** Conectado: `GET /v1/visits/tags`, `GET /v1/visits/lists-catalog`, `POST /v1/media/presign`, `POST /v1/visits`. Faltante: `GET /v1/visits/me`, `PATCH /v1/visits/:visitId`
+- **APIs (existentes / faltantes):** `GET /v1/visits/tags`, `GET /v1/visits/lists-catalog`, `POST /v1/media/presign`, `POST /v1/visits`, `GET /v1/visits/me`, `PATCH /v1/visits/:visitId`
 - **Tablas BD involucradas:** `ranking.user_visits`, `auth_core.tags`
-- **Brecha / Pendiente:** Endpoints `GET /v1/visits/me` y `PATCH /v1/visits/:visitId` para historial y edición posterior de visitas.
+- **Brecha / Pendiente:** Ninguno.
 
 ## Resumen funcional
 Registro completo de visita (`Loved it`, `It was fine`, `Not for me`), selección de lista, tags, notas, fotos en R2 y pantalla de compartir.

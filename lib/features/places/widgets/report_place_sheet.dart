@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/services/creds_api_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/app_rem.dart';
 import '../../../shared/widgets/app_button.dart';
@@ -8,15 +9,18 @@ import '../../../shared/widgets/app_button.dart';
 /// Modal bottom sheet para reportar información de un lugar (`06 Detalle del lugar/03.png`)
 /// seguido del diálogo de confirmación (`06 Detalle del lugar/04.png`).
 class ReportPlaceSheet extends StatefulWidget {
+  final String? placeId;
   final String placeName;
 
   const ReportPlaceSheet({
     super.key,
+    this.placeId,
     required this.placeName,
   });
 
   static Future<void> show(
     BuildContext context, {
+    String? placeId,
     required String placeName,
   }) async {
     final reported = await showModalBottomSheet<bool>(
@@ -26,7 +30,7 @@ class ReportPlaceSheet extends StatefulWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (_) => ReportPlaceSheet(placeName: placeName),
+      builder: (_) => ReportPlaceSheet(placeId: placeId, placeName: placeName),
     );
 
     if (reported == true && context.mounted) {
@@ -275,7 +279,25 @@ class _ReportPlaceSheetState extends State<ReportPlaceSheet> {
               SizedBox(height: 1.25.rem),
               AppButton(
                 text: 'Report',
-                onPressed: () => Navigator.of(context).pop(true),
+                onPressed: () async {
+                  if (widget.placeId != null &&
+                      CredsApiService.instance.hasSession) {
+                    try {
+                      final reasonCode = switch (_selectedReason.toLowerCase()) {
+                        String s when s.contains('closed') => 'closed',
+                        String s when s.contains('duplicate') => 'duplicate',
+                        _ => 'incorrect_info',
+                      };
+                      await CredsApiService.instance.reportPlace(
+                        placeId: widget.placeId!,
+                        reason: reasonCode,
+                        details: _detailsController.text.trim(),
+                      );
+                    } catch (_) {}
+                  }
+                  if (!context.mounted) return;
+                  Navigator.of(context).pop(true);
+                },
               ),
             ],
           ),

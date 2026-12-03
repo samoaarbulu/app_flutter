@@ -125,22 +125,26 @@ class _FollowersFollowingScreenState extends State<FollowersFollowingScreen> {
 
   Future<void> _loadNetworkUsers() async {
     try {
-      final suggestions = await CredsApiService.instance.getSuggestions();
-      if (!mounted || suggestions.isEmpty) return;
-      setState(() {
-        _users = suggestions
-            .map(
-              (s) => _SocialUser(
-                id: s.id,
-                initials: s.initials,
-                avatarUrl: s.avatarUrl,
-                name: s.displayName,
-                handle: s.placesLabel,
-                isFollowing: s.isFollowing,
-              ),
-            )
-            .toList();
-      });
+      final list = _selectedTab == 0
+          ? await CredsApiService.instance.getMyFollowers()
+          : await CredsApiService.instance.getMyFollowing();
+      if (!mounted) return;
+      if (list.isNotEmpty) {
+        setState(() {
+          _users = list
+              .map(
+                (s) => _SocialUser(
+                  id: s.id,
+                  initials: s.initials,
+                  avatarUrl: s.avatarUrl,
+                  name: s.displayName,
+                  handle: s.placesLabel,
+                  isFollowing: s.isFollowing,
+                ),
+              )
+              .toList();
+        });
+      }
     } on CredsApiException {
       // Conserva respaldo local en caso de error de red
     }
@@ -246,19 +250,98 @@ class _FollowersFollowingScreenState extends State<FollowersFollowingScreen> {
                 _selectedTab == 1 ? true : user.isFollowing;
             return Column(
               children: [
-                AppUserActionTile(
-                  initials: user.initials,
-                  photoUrl: user.avatarUrl,
-                  name: user.name,
-                  subtitle: user.handle,
-                  actionLabel: showFollowing ? 'Following' : 'Follow',
-                  onActionTap: () => _toggleFollowUser(index, user),
+                InkWell(
+                  onTap: () => _openPublicUserSheet(user),
+                  child: AppUserActionTile(
+                    initials: user.initials,
+                    photoUrl: user.avatarUrl,
+                    name: user.name,
+                    subtitle: user.handle,
+                    actionLabel: showFollowing ? 'Following' : 'Follow',
+                    onActionTap: () => _toggleFollowUser(index, user),
+                  ),
                 ),
                 const Divider(color: AppColors.border, height: 1),
               ],
             );
           }),
         ],
+      ),
+    );
+  }
+
+  Future<void> _openPublicUserSheet(_SocialUser user) async {
+    if (user.id == null || !user.id!.contains('-') || !CredsApiService.instance.hasSession) {
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.background,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => FutureBuilder<Map<String, dynamic>>(
+        future: CredsApiService.instance.getPublicUserProfile(user.id!),
+        builder: (ctx, snap) {
+          final data = snap.data;
+          return SafeArea(
+            child: Padding(
+              padding: EdgeInsets.all(1.25.rem),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    (data?['displayName'] as String?) ?? user.name,
+                    style: GoogleFonts.poppins(
+                      fontSize: 1.125.rem,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  if (data != null) ...[
+                    SizedBox(height: 0.25.rem),
+                    Text(
+                      '${data['followersCount'] ?? 0} followers · ${data['placesCount'] ?? 0} places · ${data['tasteMatchPercent'] ?? 75}% taste match',
+                      style: GoogleFonts.poppins(color: AppColors.textSecondary),
+                    ),
+                  ],
+                  SizedBox(height: 1.0.rem),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () async {
+                            await CredsApiService.instance.muteUser(user.id!);
+                            if (!ctx.mounted) return;
+                            Navigator.of(ctx).pop();
+                            if (mounted) AppFeedback.showSuccess(context, '${user.name} muted');
+                          },
+                          child: const Text('Mute'),
+                        ),
+                      ),
+                      SizedBox(width: 0.75.rem),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () async {
+                            await CredsApiService.instance.blockUser(user.id!);
+                            if (!ctx.mounted) return;
+                            Navigator.of(ctx).pop();
+                            if (mounted) {
+                              setState(() => _users.removeWhere((u) => u.id == user.id));
+                              AppFeedback.showSuccess(context, '${user.name} blocked');
+                            }
+                          },
+                          child: const Text('Block'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

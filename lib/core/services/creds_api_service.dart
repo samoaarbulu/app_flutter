@@ -41,7 +41,17 @@ class CredsUserProfile {
   final String? phoneNumber;
   final String? avatarUrl;
   final String? bio;
+  final String? instagramHandle;
+  final String? tiktokHandle;
   final String primaryCity;
+  final bool isPublicProfile;
+  final bool notifyNewFollowers;
+  final bool notifyReactionsComments;
+  final bool notifyRecommendations;
+  final bool notifyClubActivity;
+  final bool notifyMonthlySummary;
+  final int followersCount;
+  final int followingCount;
 
   /// Valores oficiales del backend:
   /// `'verify_email'`, `'add_photo'`, `'setup_profile'`,
@@ -62,7 +72,17 @@ class CredsUserProfile {
     this.phoneNumber,
     this.avatarUrl,
     this.bio,
+    this.instagramHandle,
+    this.tiktokHandle,
     required this.primaryCity,
+    this.isPublicProfile = true,
+    this.notifyNewFollowers = true,
+    this.notifyReactionsComments = true,
+    this.notifyRecommendations = true,
+    this.notifyClubActivity = true,
+    this.notifyMonthlySummary = true,
+    this.followersCount = 0,
+    this.followingCount = 0,
     required this.onboardingStep,
     required this.profileCompleted,
     required this.hasLocationPermission,
@@ -82,7 +102,17 @@ class CredsUserProfile {
       phoneNumber: json['phoneNumber'] as String?,
       avatarUrl: json['avatarUrl'] as String?,
       bio: json['bio'] as String?,
+      instagramHandle: json['instagramHandle'] as String?,
+      tiktokHandle: json['tiktokHandle'] as String?,
       primaryCity: (json['primaryCity'] ?? 'Miami') as String,
+      isPublicProfile: json['isPublicProfile'] != false,
+      notifyNewFollowers: json['notifyNewFollowers'] != false,
+      notifyReactionsComments: json['notifyReactionsComments'] != false,
+      notifyRecommendations: json['notifyRecommendations'] != false,
+      notifyClubActivity: json['notifyClubActivity'] != false,
+      notifyMonthlySummary: json['notifyMonthlySummary'] != false,
+      followersCount: (json['followersCount'] as num?)?.toInt() ?? 0,
+      followingCount: (json['followingCount'] as num?)?.toInt() ?? 0,
       onboardingStep: (json['onboardingStep'] ?? 'verify_email') as String,
       profileCompleted: json['profileCompleted'] == true,
       hasLocationPermission: json['hasLocationPermission'] == true,
@@ -506,6 +536,8 @@ class CredsApiService {
     String? avatarUrl,
     bool clearAvatar = false,
     String? bio,
+    String? instagramHandle,
+    String? tiktokHandle,
   }) async {
     if (!hasSession) {
       throw const CredsApiException(
@@ -535,6 +567,12 @@ class CredsApiService {
     }
     if (bio != null) {
       body['bio'] = bio.trim();
+    }
+    if (instagramHandle != null) {
+      body['instagramHandle'] = instagramHandle.trim();
+    }
+    if (tiktokHandle != null) {
+      body['tiktokHandle'] = tiktokHandle.trim();
     }
 
     final json = await _sendJson(
@@ -1568,6 +1606,558 @@ class CredsApiService {
   }
 
   // ---------------------------------------------------------------------------
+  // AUTH AVANZADO, AJUSTES, BLOQUEOS, SOCIAL & NOTIFICACIONES
+  // ---------------------------------------------------------------------------
+
+  /// `POST /v1/auth/logout`
+  Future<void> logout() async {
+    if (hasSession) {
+      try {
+        await _sendDynamic(
+          method: 'POST',
+          path: '/auth/logout',
+          requiresAuth: true,
+          body: <String, dynamic>{
+            if (_refreshToken != null) 'refreshToken': _refreshToken,
+          },
+          allowEmptyResponse: true,
+        );
+      } catch (_) {}
+    }
+    clearSession();
+  }
+
+  /// `POST /v1/auth/password/forgot`
+  Future<Map<String, dynamic>> forgotPassword(String email) {
+    return _sendJson(
+      method: 'POST',
+      path: '/auth/password/forgot',
+      body: <String, dynamic>{'email': email.trim().toLowerCase()},
+    );
+  }
+
+  /// `POST /v1/auth/password/reset`
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    await _sendJson(
+      method: 'POST',
+      path: '/auth/password/reset',
+      body: <String, dynamic>{
+        'email': email.trim().toLowerCase(),
+        'code': code.trim(),
+        'newPassword': newPassword,
+      },
+    );
+  }
+
+  /// `PATCH /v1/users/me/settings`
+  Future<CredsUserProfile> updateUserSettings({
+    bool? isPublicProfile,
+    bool? notifyNewFollowers,
+    bool? notifyReactionsComments,
+    bool? notifyRecommendations,
+    bool? notifyClubActivity,
+    bool? notifyMonthlySummary,
+  }) async {
+    final json = await _sendJson(
+      method: 'PATCH',
+      path: '/users/me/settings',
+      requiresAuth: true,
+      body: <String, dynamic>{
+        if (isPublicProfile != null) 'isPublicProfile': isPublicProfile,
+        if (notifyNewFollowers != null) 'notifyNewFollowers': notifyNewFollowers,
+        if (notifyReactionsComments != null)
+          'notifyReactionsComments': notifyReactionsComments,
+        if (notifyRecommendations != null)
+          'notifyRecommendations': notifyRecommendations,
+        if (notifyClubActivity != null) 'notifyClubActivity': notifyClubActivity,
+        if (notifyMonthlySummary != null)
+          'notifyMonthlySummary': notifyMonthlySummary,
+      },
+    );
+    final profile = CredsUserProfile.fromJson(json);
+    _currentUser = profile;
+    return profile;
+  }
+
+  /// `PATCH /v1/users/me/password`
+  Future<void> changePassword({
+    String? currentPassword,
+    required String newPassword,
+  }) async {
+    await _sendJson(
+      method: 'PATCH',
+      path: '/users/me/password',
+      requiresAuth: true,
+      body: <String, dynamic>{
+        if (currentPassword != null && currentPassword.isNotEmpty)
+          'currentPassword': currentPassword,
+        'newPassword': newPassword,
+      },
+    );
+  }
+
+  /// `DELETE /v1/users/me`
+  Future<void> deleteMyAccount() async {
+    await _sendJson(
+      method: 'DELETE',
+      path: '/users/me',
+      requiresAuth: true,
+    );
+    clearSession();
+  }
+
+  /// `GET /v1/users/search?q=`
+  Future<List<CredsSuggestedUser>> searchUsers(String query) async {
+    if (!hasSession || query.trim().isEmpty) return const <CredsSuggestedUser>[];
+    final decoded = await _sendDynamic(
+      method: 'GET',
+      path: '/users/search',
+      queryParameters: <String, String>{'q': query.trim()},
+      requiresAuth: true,
+    );
+    if (decoded is List) {
+      return decoded
+          .whereType<Map<String, dynamic>>()
+          .map(CredsSuggestedUser.fromJson)
+          .toList();
+    }
+    return const <CredsSuggestedUser>[];
+  }
+
+  /// `GET /v1/users/:userId`
+  Future<Map<String, dynamic>> getPublicUserProfile(String userId) {
+    return _sendJson(
+      method: 'GET',
+      path: '/users/$userId',
+      requiresAuth: true,
+    );
+  }
+
+  /// `GET /v1/users/me/followers`
+  Future<List<CredsSuggestedUser>> getMyFollowers() async {
+    if (!hasSession) return const <CredsSuggestedUser>[];
+    final decoded = await _sendDynamic(
+      method: 'GET',
+      path: '/users/me/followers',
+      requiresAuth: true,
+    );
+    if (decoded is List) {
+      return decoded
+          .whereType<Map<String, dynamic>>()
+          .map(CredsSuggestedUser.fromJson)
+          .toList();
+    }
+    return const <CredsSuggestedUser>[];
+  }
+
+  /// `GET /v1/users/me/following`
+  Future<List<CredsSuggestedUser>> getMyFollowing() async {
+    if (!hasSession) return const <CredsSuggestedUser>[];
+    final decoded = await _sendDynamic(
+      method: 'GET',
+      path: '/users/me/following',
+      requiresAuth: true,
+    );
+    if (decoded is List) {
+      return decoded
+          .whereType<Map<String, dynamic>>()
+          .map(CredsSuggestedUser.fromJson)
+          .toList();
+    }
+    return const <CredsSuggestedUser>[];
+  }
+
+  /// `GET /v1/users/me/activity`
+  Future<List<Map<String, dynamic>>> getMyActivity() async {
+    if (!hasSession) return const <Map<String, dynamic>>[];
+    final decoded = await _sendDynamic(
+      method: 'GET',
+      path: '/users/me/activity',
+      requiresAuth: true,
+    );
+    if (decoded is List) {
+      return decoded.whereType<Map<String, dynamic>>().toList();
+    }
+    return const <Map<String, dynamic>>[];
+  }
+
+  /// `GET /v1/users/me/monthly-summary`
+  Future<Map<String, dynamic>> getMonthlySummary() {
+    return _sendJson(
+      method: 'GET',
+      path: '/users/me/monthly-summary',
+      requiresAuth: true,
+    );
+  }
+
+  /// `GET /v1/users/me/restricted`
+  Future<Map<String, dynamic>> getRestrictedAccounts() {
+    return _sendJson(
+      method: 'GET',
+      path: '/users/me/restricted',
+      requiresAuth: true,
+    );
+  }
+
+  Future<void> blockUser(String targetUserId) async {
+    await _sendJson(
+      method: 'POST',
+      path: '/users/$targetUserId/block',
+      requiresAuth: true,
+    );
+  }
+
+  Future<void> unblockUser(String targetUserId) async {
+    await _sendJson(
+      method: 'DELETE',
+      path: '/users/$targetUserId/block',
+      requiresAuth: true,
+    );
+  }
+
+  Future<void> muteUser(String targetUserId) async {
+    await _sendJson(
+      method: 'POST',
+      path: '/users/$targetUserId/mute',
+      requiresAuth: true,
+    );
+  }
+
+  Future<void> unmuteUser(String targetUserId) async {
+    await _sendJson(
+      method: 'DELETE',
+      path: '/users/$targetUserId/mute',
+      requiresAuth: true,
+    );
+  }
+
+  /// `GET /v1/notifications`
+  Future<Map<String, dynamic>> getNotifications() {
+    return _sendJson(
+      method: 'GET',
+      path: '/notifications',
+      requiresAuth: true,
+    );
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    await _sendJson(
+      method: 'PATCH',
+      path: '/notifications/$id/read',
+      requiresAuth: true,
+    );
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    await _sendJson(
+      method: 'POST',
+      path: '/notifications/read-all',
+      requiresAuth: true,
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // PLACES BBOX / DETAIL / REPORT & VISITS HISTORY
+  // ---------------------------------------------------------------------------
+
+  Future<Map<String, dynamic>> getPlacesBbox({
+    required double minLng,
+    required double minLat,
+    required double maxLng,
+    required double maxLat,
+    String? category,
+    String? query,
+  }) {
+    return _sendJson(
+      method: 'GET',
+      path: '/places/bbox',
+      requiresAuth: true,
+      queryParameters: <String, String>{
+        'minLng': '$minLng',
+        'minLat': '$minLat',
+        'maxLng': '$maxLng',
+        'maxLat': '$maxLat',
+        if (category != null && category.isNotEmpty) 'category': category,
+        if (query != null && query.isNotEmpty) 'q': query,
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> getPlaceDetail(String placeId) {
+    return _sendJson(
+      method: 'GET',
+      path: '/places/$placeId',
+      requiresAuth: true,
+    );
+  }
+
+  Future<Map<String, dynamic>> createPlace({
+    required String name,
+    required String category,
+    required double latitude,
+    required double longitude,
+    String? address,
+    String? locality,
+  }) {
+    return _sendJson(
+      method: 'POST',
+      path: '/places',
+      requiresAuth: true,
+      body: <String, dynamic>{
+        'name': name,
+        'category': category,
+        'latitude': latitude,
+        'longitude': longitude,
+        if (address != null && address.isNotEmpty) 'address': address,
+        if (locality != null && locality.isNotEmpty) 'locality': locality,
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> reportPlace({
+    required String placeId,
+    required String reason,
+    String? details,
+  }) {
+    return _sendJson(
+      method: 'POST',
+      path: '/places/$placeId/report',
+      requiresAuth: true,
+      body: <String, dynamic>{
+        'reason': reason,
+        if (details != null && details.isNotEmpty) 'details': details,
+      },
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getMyVisits() async {
+    if (!hasSession) return const <Map<String, dynamic>>[];
+    final decoded = await _sendDynamic(
+      method: 'GET',
+      path: '/visits/me',
+      requiresAuth: true,
+    );
+    if (decoded is List) {
+      return decoded.whereType<Map<String, dynamic>>().toList();
+    }
+    return const <Map<String, dynamic>>[];
+  }
+
+  Future<Map<String, dynamic>> updateVisit({
+    required String visitId,
+    String? sentiment,
+    String? notes,
+    List<String>? tagCodes,
+    List<String>? photoUrls,
+  }) {
+    return _sendJson(
+      method: 'PATCH',
+      path: '/visits/$visitId',
+      requiresAuth: true,
+      body: <String, dynamic>{
+        if (sentiment != null) 'sentiment': sentiment,
+        if (notes != null) 'notes': notes,
+        if (tagCodes != null) 'tagCodes': tagCodes,
+        if (photoUrls != null) 'photoUrls': photoUrls,
+      },
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // GUIDES
+  // ---------------------------------------------------------------------------
+
+  Future<Map<String, dynamic>> getGuides() {
+    return _sendJson(method: 'GET', path: '/guides', requiresAuth: true);
+  }
+
+  Future<Map<String, dynamic>> getGuideDetail(String guideId) {
+    return _sendJson(
+      method: 'GET',
+      path: '/guides/$guideId',
+      requiresAuth: true,
+    );
+  }
+
+  Future<Map<String, dynamic>> createGuide({
+    required String title,
+    String? description,
+    String? locationLabel,
+    bool isPublic = true,
+    String? categoryTag,
+    List<Map<String, dynamic>> places = const <Map<String, dynamic>>[],
+  }) {
+    return _sendJson(
+      method: 'POST',
+      path: '/guides',
+      requiresAuth: true,
+      body: <String, dynamic>{
+        'title': title,
+        if (description != null) 'description': description,
+        if (locationLabel != null) 'locationLabel': locationLabel,
+        'isPublic': isPublic,
+        if (categoryTag != null) 'categoryTag': categoryTag,
+        if (places.isNotEmpty) 'places': places,
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> updateGuide(
+    String guideId,
+    Map<String, dynamic> body,
+  ) {
+    return _sendJson(
+      method: 'PATCH',
+      path: '/guides/$guideId',
+      requiresAuth: true,
+      body: body,
+    );
+  }
+
+  Future<void> deleteGuide(String guideId) async {
+    await _sendJson(
+      method: 'DELETE',
+      path: '/guides/$guideId',
+      requiresAuth: true,
+    );
+  }
+
+  Future<Map<String, dynamic>> setGuidePlaces(
+    String guideId,
+    List<Map<String, dynamic>> places,
+  ) {
+    return _sendJson(
+      method: 'PUT',
+      path: '/guides/$guideId/places',
+      requiresAuth: true,
+      body: <String, dynamic>{'places': places},
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // CLUBS & EVENTS
+  // ---------------------------------------------------------------------------
+
+  Future<Map<String, dynamic>> getClubs({
+    String mode = 'discover',
+    String? category,
+    String? query,
+  }) {
+    return _sendJson(
+      method: 'GET',
+      path: '/clubs',
+      requiresAuth: true,
+      queryParameters: <String, String>{
+        'mode': mode,
+        if (category != null && category.isNotEmpty) 'category': category,
+        if (query != null && query.isNotEmpty) 'q': query,
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> createClub(Map<String, dynamic> body) {
+    return _sendJson(
+      method: 'POST',
+      path: '/clubs',
+      requiresAuth: true,
+      body: body,
+    );
+  }
+
+  Future<Map<String, dynamic>> getClubDetail(String clubId) {
+    return _sendJson(
+      method: 'GET',
+      path: '/clubs/$clubId',
+      requiresAuth: true,
+    );
+  }
+
+  Future<void> joinClub(String clubId) async {
+    await _sendJson(
+      method: 'POST',
+      path: '/clubs/$clubId/join',
+      requiresAuth: true,
+    );
+  }
+
+  Future<void> leaveClub(String clubId) async {
+    await _sendJson(
+      method: 'DELETE',
+      path: '/clubs/$clubId/leave',
+      requiresAuth: true,
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getClubPosts(String clubId) async {
+    final decoded = await _sendDynamic(
+      method: 'GET',
+      path: '/clubs/$clubId/posts',
+      requiresAuth: true,
+    );
+    if (decoded is List) {
+      return decoded.whereType<Map<String, dynamic>>().toList();
+    }
+    return const <Map<String, dynamic>>[];
+  }
+
+  Future<Map<String, dynamic>> createClubPost({
+    required String clubId,
+    required String content,
+    List<String> photoUrls = const <String>[],
+  }) {
+    return _sendJson(
+      method: 'POST',
+      path: '/clubs/$clubId/posts',
+      requiresAuth: true,
+      body: <String, dynamic>{'content': content, 'photoUrls': photoUrls},
+    );
+  }
+
+  Future<Map<String, dynamic>> createClubEvent(
+    String clubId,
+    Map<String, dynamic> body,
+  ) {
+    return _sendJson(
+      method: 'POST',
+      path: '/clubs/$clubId/events',
+      requiresAuth: true,
+      body: body,
+    );
+  }
+
+  Future<Map<String, dynamic>> registerToEvent(String eventId) {
+    return _sendJson(
+      method: 'POST',
+      path: '/events/$eventId/register',
+      requiresAuth: true,
+    );
+  }
+
+  Future<Map<String, dynamic>> unregisterFromEvent(String eventId) {
+    return _sendJson(
+      method: 'DELETE',
+      path: '/events/$eventId/register',
+      requiresAuth: true,
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getEventAttendees(String eventId) async {
+    final decoded = await _sendDynamic(
+      method: 'GET',
+      path: '/events/$eventId/attendees',
+      requiresAuth: true,
+    );
+    if (decoded is List) {
+      return decoded.whereType<Map<String, dynamic>>().toList();
+    }
+    return const <Map<String, dynamic>>[];
+  }
+
+  // ---------------------------------------------------------------------------
   // TRANSPORTE HTTP PRIVADO
   // ---------------------------------------------------------------------------
 
@@ -1632,6 +2222,14 @@ class CredsApiService {
         case 'PATCH':
           response = await _client
               .patch(
+                uri,
+                headers: headers,
+                body: body != null ? jsonEncode(body) : null,
+              )
+              .timeout(_requestTimeout);
+        case 'PUT':
+          response = await _client
+              .put(
                 uri,
                 headers: headers,
                 body: body != null ? jsonEncode(body) : null,

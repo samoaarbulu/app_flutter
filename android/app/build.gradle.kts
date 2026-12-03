@@ -30,6 +30,16 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        val localProps = java.util.Properties()
+        val localPropsFile = rootProject.file("local.properties")
+        if (localPropsFile.exists()) {
+            localPropsFile.inputStream().use { localProps.load(it) }
+        }
+        val mapboxToken = (localProps.getProperty("mapbox.accessToken")
+            ?: System.getenv("MAPBOX_ACCESS_TOKEN")
+            ?: "")
+        resValue("string", "mapbox_access_token", mapboxToken)
     }
 
     buildTypes {

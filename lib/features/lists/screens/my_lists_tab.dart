@@ -194,14 +194,20 @@ class _MyListsTabState extends State<MyListsTab> {
       final results = await Future.wait([
         CredsApiService.instance.getUserRanking(),
         CredsApiService.instance.getFavorites(),
+        CredsApiService.instance.getMyVisits(),
+        CredsApiService.instance.getGuides(),
       ]);
       if (!mounted) return;
       final ranking = results[0] as CredsUserRankingResponse;
       final favorites = results[1] as List<CredsFavoriteItem>;
+      final visits = results[2] as List<Map<String, dynamic>>;
+      final guidesRes = results[3] as Map<String, dynamic>;
 
       setState(() {
+        final rankedIds = <String>{};
         if (ranking.items.isNotEmpty) {
           _visitedPlaces = ranking.items.map((item) {
+            rankedIds.add(item.place.id);
             return _ListPlaceRecord(
               id: item.place.id,
               name: item.place.name,
@@ -211,6 +217,43 @@ class _MyListsTabState extends State<MyListsTab> {
               rating: item.score ?? 9.0,
             );
           }).toList();
+        } else if (visits.isNotEmpty) {
+          _visitedPlaces = [];
+        }
+        for (final v in visits) {
+          final place = v['place'] as Map<String, dynamic>?;
+          final placeId = (v['placeId'] ?? place?['id']) as String?;
+          if (placeId != null && !rankedIds.contains(placeId)) {
+            rankedIds.add(placeId);
+            _visitedPlaces.add(
+              _ListPlaceRecord(
+                id: placeId,
+                name: (place?['name'] ?? 'Spot') as String,
+                subtitle: (place?['activitiesLabel'] ?? 'Gym') as String,
+                location: (place?['locality'] ?? 'Miami') as String,
+                rating: (v['score'] as num?)?.toDouble() ?? 8.5,
+                notes: v['notes'] as String?,
+              ),
+            );
+          }
+        }
+
+        final myGuidesRaw = (guidesRes['myGuides'] as List?)
+                ?.whereType<Map<String, dynamic>>()
+                .toList() ??
+            const <Map<String, dynamic>>[];
+        if (myGuidesRaw.isNotEmpty) {
+          _myGuides = myGuidesRaw
+              .map(
+                (g) => GuideModel(
+                  id: (g['id'] ?? '') as String,
+                  title: (g['title'] ?? 'Guide') as String,
+                  description: (g['description'] ?? '') as String,
+                  location: (g['locationLabel'] ?? 'Miami') as String,
+                  places: const <GuidePlaceEntry>[],
+                ),
+              )
+              .toList();
         }
         if (favorites.isNotEmpty) {
           _apiFavorites = favorites.map((fav) {

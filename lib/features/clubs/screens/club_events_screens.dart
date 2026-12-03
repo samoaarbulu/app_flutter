@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/services/creds_api_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/app_rem.dart';
@@ -108,6 +109,28 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         handle: '@camila.rojas · Member',
       ),
     ];
+    if (CredsApiService.instance.hasSession && widget.event.id.contains('-')) {
+      _loadEventAttendees();
+    }
+  }
+
+  Future<void> _loadEventAttendees() async {
+    try {
+      final list = await CredsApiService.instance.getEventAttendees(widget.event.id);
+      if (!mounted || list.isEmpty) return;
+      setState(() {
+        _attendees = list
+            .map(
+              (a) => (
+                id: (a['userId'] ?? '') as String,
+                initials: ((a['displayName'] as String?) ?? 'U').characters.take(2).toString().toUpperCase(),
+                name: (a['displayName'] ?? 'Member') as String,
+                handle: a['username'] != null ? '@${a['username']}' : 'Registered',
+              ),
+            )
+            .toList();
+      });
+    } catch (_) {}
   }
 
   @override
@@ -184,9 +207,23 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 variant: _isRegistered
                     ? AppButtonVariant.secondary
                     : AppButtonVariant.primary,
-                onPressed: () {
+                onPressed: () async {
                   HapticFeedback.selectionClick();
-                  setState(() => _isRegistered = !_isRegistered);
+                  final nextRegistered = !_isRegistered;
+                  if (CredsApiService.instance.hasSession &&
+                      widget.event.id.contains('-')) {
+                    try {
+                      if (nextRegistered) {
+                        await CredsApiService.instance
+                            .registerToEvent(widget.event.id);
+                      } else {
+                        await CredsApiService.instance
+                            .unregisterFromEvent(widget.event.id);
+                      }
+                    } catch (_) {}
+                  }
+                  if (!mounted) return;
+                  setState(() => _isRegistered = nextRegistered);
                   AppFeedback.showSuccess(
                     context,
                     _isRegistered
@@ -355,15 +392,36 @@ class _AddEventWizardScreenState extends State<AddEventWizardScreen> {
     }
   }
 
-  void _submitEvent() {
+  void _submitEvent() async {
+    final title = _nameController.text.trim().isEmpty
+        ? 'Club Session'
+        : _nameController.text.trim();
+    final description = _descController.text.trim().isEmpty
+        ? 'Community workout session.'
+        : _descController.text.trim();
+    String eventId = 'ev_${DateTime.now().millisecondsSinceEpoch}';
+    if (CredsApiService.instance.hasSession) {
+      try {
+        final clubsRes = await CredsApiService.instance.getClubs(mode: 'mine');
+        final mine = (clubsRes['items'] as List?)?.whereType<Map<String, dynamic>>().toList() ?? const [];
+        final clubId = mine.isNotEmpty ? mine.first['id'] as String? : null;
+        if (clubId != null) {
+          final createdEvent = await CredsApiService.instance.createClubEvent(clubId, {
+            'title': title,
+            'description': description,
+            'category': _selectedActivity.toLowerCase(),
+            'locality': _selectedLocation,
+            'startsAt': DateTime.now().add(const Duration(days: 3)).toUtc().toIso8601String(),
+          });
+          eventId = (createdEvent['id'] as String?) ?? eventId;
+        }
+      } catch (_) {}
+    }
+
     final created = ClubEventModel(
-      id: 'ev_${DateTime.now().millisecondsSinceEpoch}',
-      title: _nameController.text.trim().isEmpty
-          ? 'Club Session'
-          : _nameController.text.trim(),
-      description: _descController.text.trim().isEmpty
-          ? 'Community workout session.'
-          : _descController.text.trim(),
+      id: eventId,
+      title: title,
+      description: description,
       activity: _selectedActivity,
       dateLabel: _startDate,
       timeRangeLabel: '$_startTime – $_endTime',
@@ -373,6 +431,7 @@ class _AddEventWizardScreenState extends State<AddEventWizardScreen> {
       isRegistered: true,
     );
 
+    if (!mounted) return;
     widget.onEventCreated(created);
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
